@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GRAM Miner | ماینر گرم روی شبکه TON</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Vazirmatn', system-ui, sans-serif; }
+    body {
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+      min-height: 100vh;
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .glow {
+      box-shadow: 0 0 40px rgba(34, 197, 94, 0.15);
+    }
+    .mining-pulse {
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+    .progress-bar {
+      transition: width 0.5s ease;
+    }
+    .package-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(34, 197, 94, 0.5);
+    }
+    .package-card {
+      transition: all 0.3s ease;
+    }
+    .selected-package {
+      border-color: #22c55e !important;
+      background: rgba(34, 197, 94, 0.1);
+    }
+  </style>
+</head>
+<body class="text-white">
+  <!-- Header -->
+  <header class="sticky top-0 z-50 glass border-b border-white/10">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-green-400 to-emerald-600 flex items-center justify-center font-bold text-xl">
+          G
+        </div>
+        <div>
+          <h1 class="font-bold text-lg">GRAM Miner</h1>
+          <p class="text-xs text-gray-400">شبکه TON • فقط GRAM</p>
+        </div>
+      </div>
+
+      <!-- Connect Button (Top Right) -->
+      <button id="connectBtn" onclick="toggleWallet()" 
+        class="px-5 py-2.5 rounded-xl font-medium transition-all duration-300 flex items-center gap-2
+               bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500
+               shadow-lg shadow-blue-500/20">
+        <svg id="walletIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+        </svg>
+        <span id="connectText">اتصال به Keeper</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-8">
+    <!-- Status Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+      <div class="glass rounded-2xl p-5 glow">
+        <p class="text-gray-400 text-sm mb-1">موجودی کیف پول</p>
+        <p class="text-2xl font-bold" id="walletBalance">— GRAM</p>
+      </div>
+      <div class="glass rounded-2xl p-5">
+        <p class="text-gray-400 text-sm mb-1">در حال ماین</p>
+        <p class="text-2xl font-bold text-green-400" id="miningAmount">۰ GRAM</p>
+      </div>
+      <div class="glass rounded-2xl p-5">
+        <p class="text-gray-400 text-sm mb-1">پاداش جمع‌شده</p>
+        <p class="text-2xl font-bold text-yellow-400" id="totalReward">۰ GRAM</p>
+      </div>
+    </div>
+
+    <!-- Mining Status Panel (hidden until active) -->
+    <div id="activeMiningPanel" class="hidden glass rounded-2xl p-6 mb-8 border border-green-500/30 glow">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+        <div>
+          <h2 class="text-xl font-bold flex items-center gap-2">
+            <span class="w-3 h-3 bg-green-400 rounded-full mining-pulse"></span>
+            ماینینگ فعال
+          </h2>
+          <p class="text-gray-400 text-sm mt-1">پکیج <span id="activePackage">—</span> GRAM • انقضا: <span id="expireDate">—</span></p>
+        </div>
+        <div class="text-left">
+          <p class="text-sm text-gray-400">پاداش بعدی در</p>
+          <p class="text-2xl font-bold text-green-400" id="nextRewardTimer">—</p>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <div class="flex justify-between text-sm mb-1">
+          <span>پیشرفت تا پاداش بعدی</span>
+          <span id="progressPercent">۰٪</span>
+        </div>
+        <div class="h-3 bg-white/10 rounded-full overflow-hidden">
+          <div id="progressBar" class="h-full bg-gradient-to-r from-green-500 to-emerald-400 progress-bar rounded-full" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-center text-sm">
+        <div class="bg-white/5 rounded-xl p-3">
+          <p class="text-gray-400">فاصله پاداش</p>
+          <p class="font-bold" id="intervalDisplay">— روز</p>
+        </div>
+        <div class="bg-white/5 rounded-xl p-3">
+          <p class="text-gray-400">پاداش هر دوره</p>
+          <p class="font-bold text-yellow-400">۰.۵ GRAM</p>
+        </div>
+        <div class="bg-white/5 rounded-xl p-3">
+          <p class="text-gray-400">تعداد پاداش دریافتی</p>
+          <p class="font-bold" id="rewardCount">۰</p>
+        </div>
+        <div class="bg-white/5 rounded-xl p-3">
+          <p class="text-gray-400">روزهای باقی‌مانده</p>
+          <p class="font-bold" id="daysLeft">۳۰</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Package Selection -->
+    <div id="packageSection">
+      <h2 class="text-xl font-bold mb-4">انتخاب پکیج ماینینگ</h2>
+      <p class="text-gray-400 text-sm mb-6">با واریز GRAM، ماینینگ شروع می‌شود. همه پکیج‌ها تاریخ انقضای ۳۰ روزه دارند.</p>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 mb-6" id="packagesGrid">
+        <!-- Packages will be generated by JS -->
+      </div>
+
+      <div class="glass rounded-2xl p-6">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div>
+            <p class="text-gray-400 text-sm">پکیج انتخاب شده</p>
+            <p class="text-2xl font-bold" id="selectedAmount">— GRAM</p>
+            <p class="text-sm text-gray-400 mt-1">فاصله پاداش: <span id="selectedInterval">—</span> روز</p>
+          </div>
+          <button id="startMiningBtn" onclick="startMining()" disabled
+            class="w-full sm:w-auto px-8 py-3.5 rounded-xl font-bold text-lg transition-all
+                   bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500
+                   disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-green-500/20">
+            شروع ماینینگ
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info Box -->
+    <div class="mt-8 glass rounded-2xl p-5 text-sm text-gray-300 leading-relaxed">
+      <h3 class="font-bold text-white mb-2">توضیحات سیستم</h3>
+      <ul class="list-disc list-inside space-y-1">
+        <li>این یک شبیه‌ساز ماینینگ GRAM روی شبکه TON است.</li>
+        <li>پاداش ثابت هر دوره: <strong class="text-yellow-400">۰.۵ GRAM</strong></li>
+        <li>تاریخ انقضای همه پکیج‌ها: <strong>۳۰ روز</strong></li>
+        <li>هرچه مقدار واریزی بیشتر باشد، فاصله زمانی بین پاداش‌ها کوتاه‌تر می‌شود.</li>
+        <li>اتصال به کیف‌پول Keeper (Tonkeeper) شبیه‌سازی شده است.</li>
+      </ul>
+    </div>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 px-6 py-3 rounded-xl bg-gray-900 border border-white/20 shadow-2xl hidden z-50 text-sm font-medium"></div>
+
+  <script>
+    // ========== State ==========
+    let isConnected = false;
+    let walletBalance = 25; // Simulated starting balance
+    let selectedPackage = null;
+    let miningActive = false;
+    let miningData = null;
+    let timerInterval = null;
+
+    // ========== Formula ==========
+    // فاصله زمانی (روز) = 7 - (D - 1) * (2/9)
+    function getInterval(deposit) {
+      return 7 - (deposit - 1) * (2 / 9);
+    }
+
+    function formatDays(days) {
+      if (days === Math.floor(days)) return days.toString();
+      return days.toFixed(2);
+    }
+
+    // ========== Generate Packages ==========
+    function renderPackages() {
+      const grid = document.getElementById('packagesGrid');
+      grid.innerHTML = '';
+
+      for (let d = 1; d <= 10; d++) {
+        const interval = getInterval(d);
+        const card = document.createElement('div');
+        card.className = 'package-card glass rounded-xl p-4 cursor-pointer border-2 border-transparent text-center';
+        card.dataset.amount = d;
+        card.onclick = () => selectPackage(d);
+
+        card.innerHTML = `
+          <div class="text-2xl font-bold mb-1">${d}</div>
+          <div class="text-xs text-gray-400 mb-2">GRAM</div>
+          <div class="text-xs bg-white/10 rounded-lg py-1 px-2">
+            هر ${formatDays(interval)} روز
+          </div>
+          <div class="text-xs text-yellow-400 mt-1">۰.۵ GRAM</div>
+        `;
+        grid.appendChild(card);
+      }
+    }
+
+    function selectPackage(amount) {
+      if (!isConnected) {
+        showToast('ابتدا کیف پول را متصل کنید', 'error');
+        return;
+      }
+      if (miningActive) {
+        showToast('ماینینگ فعلی هنوز فعال است', 'error');
+        return;
+      }
+      if (amount > walletBalance) {
+        showToast('موجودی کافی نیست', 'error');
+        return;
+      }
+
+      selectedPackage = amount;
+      document.querySelectorAll('.package-card').forEach(c => c.classList.remove('selected-package'));
+      document.querySelector(`[data-amount="${amount}"]`).classList.add('selected-package');
+
+      document.getElementById('selectedAmount').textContent = amount + ' GRAM';
+      document.getElementById('selectedInterval').textContent = formatDays(getInterval(amount));
+      document.getElementById('startMiningBtn').disabled = false;
+    }
+
+    // ========== Wallet ==========
+    function toggleWallet() {
+      if (isConnected) {
+        // Disconnect
+        isConnected = false;
+        document.getElementById('connectText').textContent = 'اتصال به Keeper';
+        document.getElementById('connectBtn').className = 
+          'px-5 py-2.5 rounded-xl font-medium transition-all duration-300 flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 shadow-lg shadow-blue-500/20';
+        document.getElementById('walletBalance').textContent = '— GRAM';
+        selectedPackage = null;
+        document.getElementById('selectedAmount').textContent = '— GRAM';
+        document.getElementById('selectedInterval').textContent = '—';
+        document.getElementById('startMiningBtn').disabled = true;
+        document.querySelectorAll('.package-card').forEach(c => c.classList.remove('selected-package'));
+        showToast('کیف پول قطع شد', 'info');
+      } else {
+        // Connect (simulated)
+        isConnected = true;
+        document.getElementById('connectText').textContent = 'UQ...x7k2';
+        document.getElementById('connectBtn').className = 
+          'px-5 py-2.5 rounded-xl font-medium transition-all duration-300 flex items-center gap-2 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500 shadow-lg shadow-green-500/20';
+        document.getElementById('walletBalance').textContent = walletBalance.toFixed(2) + ' GRAM';
+        showToast('کیف پول Keeper با موفقیت متصل شد', 'success');
+      }
+    }
+
+    // ========== Mining ==========
+    function startMining() {
+      if (!selectedPackage || !isConnected || miningActive) return;
+
+      const amount = selectedPackage;
+      const interval = getInterval(amount);
+
+      // Deduct from balance
+      walletBalance -= amount;
+      document.getElementById('walletBalance').textContent = walletBalance.toFixed(2) + ' GRAM';
+      document.getElementById('miningAmount').textContent = amount + ' GRAM';
+
+      const now = Date.now();
+      const expireAt = now + 30 * 24 * 60 * 60 * 1000; // 30 days
+
+      miningData = {
+        amount: amount,
+        intervalMs: interval * 24 * 60 * 60 * 1000,
+        startTime: now,
+        expireAt: expireAt,
+        lastRewardTime: now,
+        rewardCount: 0,
+        totalReward: 0
+      };
+
+      miningActive = true;
+      document.getElementById('activeMiningPanel').classList.remove('hidden');
+      document.getElementById('packageSection').classList.add('opacity-50', 'pointer-events-none');
+      document.getElementById('activePackage').textContent = amount;
+      document.getElementById('expireDate').textContent = new Date(expireAt).toLocaleDateString('fa-IR');
+      document.getElementById('intervalDisplay').textContent = formatDays(interval) + ' روز';
+      document.getElementById('startMiningBtn').disabled = true;
+
+      showToast(`ماینینگ ${amount} GRAM شروع شد`, 'success');
+      startTimer();
+    }
+
+    function startTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+
+      timerInterval = setInterval(() => {
+        if (!miningData) return;
+
+        const now = Date.now();
+
+        // Check expiration
+        if (now >= miningData.expireAt) {
+          endMining();
+          return;
+        }
+
+        // Check for reward
+        if (now - miningData.lastRewardTime >= miningData.intervalMs) {
+          miningData.rewardCount++;
+          miningData.totalReward += 0.5;
+          miningData.lastRewardTime = now;
+          walletBalance += 0.5;
+
+          document.getElementById('walletBalance').textContent = walletBalance.toFixed(2) + ' GRAM';
+          document.getElementById('totalReward').textContent = miningData.totalReward.toFixed(1) + ' GRAM';
+          document.getElementById('rewardCount').textContent = miningData.rewardCount;
+          showToast(`+۰.۵ GRAM پاداش دریافت شد! (مجموع: ${miningData.totalReward.toFixed(1)})`, 'success');
+        }
+
+        // Update progress
+        const elapsed = now - miningData.lastRewardTime;
+        const progress = Math.min(100, (elapsed / miningData.intervalMs) * 100);
+        document.getElementById('progressBar').style.width = progress + '%';
+        document.getElementById('progressPercent').textContent = Math.floor(progress) + '٪';
+
+        // Next reward timer
+        const remaining = miningData.intervalMs - elapsed;
+        document.getElementById('nextRewardTimer').textContent = formatTime(remaining);
+
+        // Days left
+        const daysLeft = Math.max(0, (miningData.expireAt - now) / (24 * 60 * 60 * 1000));
+        document.getElementById('daysLeft').textContent = daysLeft.toFixed(1);
+      }, 1000);
+    }
+
+    function endMining() {
+      clearInterval(timerInterval);
+      miningActive = false;
+      document.getElementById('activeMiningPanel').classList.add('hidden');
+      document.getElementById('packageSection').classList.remove('opacity-50', 'pointer-events-none');
+      document.getElementById('miningAmount').textContent = '۰ GRAM';
+      showToast('پکیج ماینینگ منقضی شد', 'info');
+      miningData = null;
+      selectedPackage = null;
+      document.getElementById('selectedAmount').textContent = '— GRAM';
+      document.getElementById('selectedInterval').textContent = '—';
+      document.querySelectorAll('.package-card').forEach(c => c.classList.remove('selected-package'));
+    }
+
+    function formatTime(ms) {
+      const totalSeconds = Math.floor(ms / 1000);
+      const days = Math.floor(totalSeconds / 86400);
+      const hours = Math.floor((totalSeconds % 86400) / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+
+      if (days > 0) {
+        return `${days}ر ${hours}س ${minutes}د`;
+      }
+      return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    }
+
+    // ========== Toast ==========
+    function showToast(msg, type = 'info') {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      
+      if (type === 'success') toast.style.borderColor = '#22c55e';
+      else if (type === 'error') toast.style.borderColor = '#ef4444';
+      else toast.style.borderColor = 'rgba(255,255,255,0.2)';
+
+      setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+
+    // ========== Init ==========
+    renderPackages();
+  </script>
+</body>
+</html>
