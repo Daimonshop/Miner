@@ -17,22 +17,9 @@
       --muted: #8b919a;
     }
     * { font-family: 'Inter', system-ui, sans-serif; box-sizing: border-box; }
-    body {
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      margin: 0;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-    }
-    .card-inner {
-      background: var(--card2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-    }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; margin: 0; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; }
+    .card-inner { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; }
     .btn-primary {
       background: linear-gradient(135deg, #3f4650, #2a2f36);
       border: 1px solid #4a5160;
@@ -49,35 +36,27 @@
     .btn-green:hover:not(:disabled) {
       background: linear-gradient(135deg, #22c55e, #16a34a);
     }
+    .btn-turbo {
+      background: linear-gradient(135deg, #b45309, #92400e);
+      border: 1px solid #f59e0b;
+    }
+    .btn-turbo:hover:not(:disabled) {
+      background: linear-gradient(135deg, #d97706, #b45309);
+    }
     .btn-disabled {
       background: #1c1f24 !important;
       border: 1px solid #2e333a !important;
       color: #4b5563 !important;
       cursor: not-allowed;
     }
-    .plan-card {
-      transition: all 0.2s;
-      cursor: pointer;
-    }
+    .plan-card { transition: all 0.2s; cursor: pointer; }
     .plan-card:hover { border-color: #4a5160; }
     .plan-card.selected {
       border-color: #6b7280;
       background: #25292f;
       box-shadow: 0 0 0 1px #6b7280;
     }
-    .deposit-btn {
-      transition: all 0.15s;
-    }
-    .deposit-btn.selected {
-      background: #3f4650;
-      border-color: #6b7280;
-      color: #fff;
-    }
-    .progress-track {
-      background: #1c1f24;
-      border-radius: 999px;
-      overflow: hidden;
-    }
+    .progress-track { background: #1c1f24; border-radius: 999px; overflow: hidden; }
     .progress-fill {
       background: linear-gradient(90deg, #4b5563, #9ca3af);
       height: 100%;
@@ -118,15 +97,17 @@
       font-size: 13px;
       z-index: 100;
       display: none;
-      max-: 90%;
+      max-width: 90%;
       text-align: center;
     }
-    /* Hide default TonConnect button style conflicts */
-    #ton-connect-button button {
-      border-radius: 8px !important;
-      font-size: 12px !important;
-      height: 32px !important;
+    .digital-timer {
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 1px;
+      font-weight: 600;
     }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
   </style>
 </head>
 <body>
@@ -140,19 +121,16 @@
         </div>
         <div>
           <div class="font-semibold text-sm leading-tight">GRAM Miner</div>
-          <div class="text-[10px] text-[#8b919a]">TON Network</div>
+          <div class="text-[10px] text-[#6b7280]">DOT / DOT.ONE · Coming soon</div>
         </div>
       </div>
 
       <div class="flex items-center gap-2">
-        <!-- Language -->
         <div class="flex items-center gap-0.5">
           <button class="lang-btn active" data-lang="en" onclick="setLang('en')">EN</button>
           <button class="lang-btn" data-lang="ru" onclick="setLang('ru')">RU</button>
           <button class="lang-btn" data-lang="ar" onclick="setLang('ar')">AR</button>
         </div>
-
-        <!-- Real TonConnect button will be injected here -->
         <div id="ton-connect-button"></div>
       </div>
     </div>
@@ -163,16 +141,16 @@
     <!-- Stats -->
     <div class="grid grid-cols-3 gap-2.5 mb-5">
       <div class="card p-3 text-center">
-        <div class="text-[10px] text-[#8b919a] mb-1" data-i18n="balance">Balance</div>
-        <div class="font-semibold text-sm" id="userBalance">—</div>
+        <div class="text-[10px] text-[#8b919a] mb-1" data-i18n="status">Status</div>
+        <div class="font-semibold text-sm" id="statusText">—</div>
       </div>
       <div class="card p-3 text-center">
-        <div class="text-[10px] text-[#8b919a] mb-1" data-i18n="mining">Mining</div>
-        <div class="font-semibold text-sm text-[#9ca3af]" id="miningStatus">—</div>
+        <div class="text-[10px] text-[#8b919a] mb-1" data-i18n="mined">Mined</div>
+        <div class="font-semibold text-sm text-[#a3e635]" id="liveMined">0.00</div>
       </div>
       <div class="card p-3 text-center">
-        <div class="text-[10px] text-[#8b919a] mb-1" data-i18n="earned">Earned</div>
-        <div class="font-semibold text-sm text-[#a3e635]" id="totalEarned">0.00</div>
+        <div class="text-[10px] text-[#8b919a] mb-1" data-i18n="total">Total</div>
+        <div class="font-semibold text-sm text-[#a3e635]" id="totalMined">0.00</div>
       </div>
     </div>
 
@@ -192,6 +170,12 @@
         <span class="text-xs text-[#8b919a]" id="planLabel">—</span>
       </div>
 
+      <!-- Digital Countdown -->
+      <div class="card-inner p-4 mb-3 text-center">
+        <div class="text-[10px] text-[#8b919a] mb-1" data-i18n="timeLeft">Time Remaining</div>
+        <div class="digital-timer text-2xl text-[#e4e6eb]" id="digitalTimer">00:00:00:00</div>
+      </div>
+
       <div class="card-inner p-3 mb-3">
         <div class="flex justify-between text-xs mb-1.5">
           <span class="text-[#8b919a]" data-i18n="progress">Progress</span>
@@ -200,80 +184,88 @@
         <div class="progress-track h-2">
           <div id="progressBar" class="progress-fill" style="width:0%"></div>
         </div>
-        <div class="flex justify-between mt-2 text-[11px] text-[#8b919a]">
-          <span id="timeLeft">—</span>
-          <span id="endDate">—</span>
-        </div>
       </div>
 
       <div class="grid grid-cols-2 gap-2 text-center text-xs">
         <div class="card-inner p-2.5">
-          <div class="text-[#8b919a]" data-i18n="reward">Reward</div>
-          <div class="font-semibold mt-0.5" id="activeReward">—</div>
+          <div class="text-[#8b919a]" data-i18n="rate">Rate</div>
+          <div class="font-semibold mt-0.5" id="activeRate">—</div>
         </div>
         <div class="card-inner p-2.5">
-          <div class="text-[#8b919a]" data-i18n="deposit">Deposit</div>
-          <div class="font-semibold mt-0.5" id="activeDeposit">—</div>
+          <div class="text-[#8b919a]" data-i18n="liveEarn">Live Earned</div>
+          <div class="font-semibold mt-0.5 text-[#a3e635]" id="liveEarned">0.00</div>
         </div>
       </div>
     </div>
 
-    <!-- Deposit Amount -->
-    <div class="mb-5">
-      <div class="text-xs font-medium text-[#8b919a] mb-2" data-i18n="selectDeposit">Select Deposit (GRAM)</div>
-      <div class="grid grid-cols-5 gap-1.5" id="depositGrid"></div>
-    </div>
+    <!-- Amount Input (only when not mining) -->
+    <div id="inputSection">
+      <div class="mb-4">
+        <div class="text-xs font-medium text-[#8b919a] mb-2" data-i18n="enterAmount">Enter Amount (USD)</div>
+        <div class="card p-3 flex items-center gap-2">
+          <span class="text-[#8b919a]">$</span>
+          <input type="number" id="amountInput" min="20" max="800" step="1" placeholder="20 – 800"
+            class="bg-transparent w-full outline-none text-sm font-medium" />
+        </div>
+        <div class="text-[10px] text-[#6b7280] mt-1.5" data-i18n="amountHint">Min $20 · Max $800</div>
+      </div>
 
-    <!-- Plans -->
-    <div class="mb-5">
-      <div class="text-xs font-medium text-[#8b919a] mb-2" data-i18n="selectPlan">Select Plan</div>
-      <div class="grid grid-cols-2 gap-2.5" id="plansGrid"></div>
-    </div>
+      <!-- Plans -->
+      <div class="mb-5">
+        <div class="text-xs font-medium text-[#8b919a] mb-2" data-i18n="selectPlan">Select Period</div>
+        <div class="grid grid-cols-3 gap-2" id="plansGrid"></div>
+      </div>
 
-    <!-- Action Buttons -->
-    <div class="space-y-2.5 mb-8">
+      <!-- Turbo -->
+      <div class="card p-4 mb-5">
+        <div class="flex items-center justify-between mb-2">
+          <div>
+            <div class="font-medium text-sm">Turbo Mode</div>
+            <div class="text-[10px] text-[#8b919a]" data-i18n="turboDesc">+0.1% rate · Cost 5 GRAM</div>
+          </div>
+          <div id="turboStatus" class="text-xs font-medium text-[#6b7280]">OFF</div>
+        </div>
+        <button id="turboBtn" onclick="activateTurbo()" disabled
+          class="w-full py-2.5 rounded-xl text-sm font-semibold btn-turbo btn-disabled">
+          <span data-i18n="activateTurbo">Activate Turbo (5 GRAM)</span>
+        </button>
+      </div>
+
+      <!-- Pay Button -->
       <button id="payBtn" onclick="payAndStart()" disabled
-        class="w-full py-3.5 rounded-xl font-semibold text-sm btn-primary btn-disabled">
+        class="w-full py-3.5 rounded-xl font-semibold text-sm btn-primary btn-disabled mb-5">
         <span data-i18n="payStart">Pay & Start Mining</span>
       </button>
-
-      <button id="withdrawBtn" onclick="withdraw()" disabled
-        class="w-full py-3.5 rounded-xl font-semibold text-sm btn-disabled">
-        <span data-i18n="withdraw">Withdraw</span>
-      </button>
     </div>
 
-    <!-- How it works -->
+    <!-- Withdraw -->
+    <button id="withdrawBtn" onclick="withdraw()" disabled
+      class="w-full py-3.5 rounded-xl font-semibold text-sm btn-disabled mb-5">
+      <span data-i18n="withdraw">Withdraw</span>
+    </button>
+
+    <!-- Promo Code -->
+    <div class="card p-4 mb-5">
+      <div class="text-xs font-medium text-[#8b919a] mb-2" data-i18n="promo">Promo Code</div>
+      <div class="flex gap-2">
+        <input type="text" placeholder="Enter code" disabled
+          class="flex-1 bg-[#25292f] border border-[#2e333a] rounded-lg px-3 py-2 text-sm outline-none opacity-60" />
+        <button disabled class="px-4 py-2 rounded-lg text-sm btn-disabled">Apply</button>
+      </div>
+      <div class="text-[10px] text-[#6b7280] mt-2" data-i18n="comingSoon">Coming soon</div>
+    </div>
+
+    <!-- Info -->
     <div class="card p-4 text-xs leading-relaxed text-[#8b919a]">
-      <div class="font-semibold text-[#e4e6eb] mb-2 text-sm" data-i18n="howTitle">How it works</div>
-      
-      <div class="mb-3">
-        <div class="text-[#c0c4cc] font-medium mb-1" data-i18n="howDepositTitle">Deposit</div>
-        <p data-i18n="howDeposit">
-          1. Connect your Keeper wallet.<br>
-          2. Choose deposit amount (1–10 GRAM) and plan.<br>
-          3. Click “Pay & Start Mining”. GRAM will be sent to the project wallet.<br>
-          4. Mining starts automatically after payment.
-        </p>
-      </div>
-
-      <div class="mb-3">
-        <div class="text-[#c0c4cc] font-medium mb-1" data-i18n="howWithdrawTitle">Withdraw</div>
-        <p data-i18n="howWithdraw">
-          The Withdraw button stays locked (gray) while mining is active.<br>
-          After the plan finishes, the button turns green and you can claim your reward + deposit.
-        </p>
-      </div>
-
-      <div>
-        <div class="text-[#c0c4cc] font-medium mb-1" data-i18n="rulesTitle">Rules</div>
-        <ul class="list-disc list-inside space-y-0.5" data-i18n-html="rules">
-          <li>All plans run for the selected duration only.</li>
-          <li>Reward is fixed and paid at the end of the plan.</li>
-          <li>Higher deposit multiplies the base reward (×1 to ×10).</li>
-          <li>State is saved. Closing the app does not reset progress.</li>
-          <li>Only Keeper wallet is supported.</li>
-        </ul>
+      <div class="font-semibold text-[#e4e6eb] mb-2 text-sm" data-i18n="ratesTitle">Mining Rates</div>
+      <ul class="space-y-1 mb-3" data-i18n-html="ratesList">
+        <li>7 days → 1%</li>
+        <li>15 days → 1.5%</li>
+        <li>30 days → 2.5%</li>
+        <li>Turbo → +0.1%</li>
+      </ul>
+      <div class="text-[10px] text-[#6b7280]" data-i18n="anonNote">
+        Mining runs anonymously. Progress is saved per wallet.
       </div>
     </div>
   </main>
@@ -283,179 +275,198 @@
   <script>
     // ===================== CONFIG =====================
     const OWNER_ADDRESS = "UQAm6dhvdikp_zaGbSqiMhMSTrw2DY9WoaIYqQuwUt82fR5h";
+    const GRAM_USD_RATE = 5; // approximate: 1 GRAM ≈ $5 (adjust later)
+    const TURBO_COST_GRAM = 5;
 
-    // Base rewards for 1 GRAM deposit
     const PLANS = [
-      { id: 7,  days: 7,  baseReward: 0.5 },
-      { id: 15, days: 15, baseReward: 1.1 },
-      { id: 20, days: 20, baseReward: 1.6 },
-      { id: 30, days: 30, baseReward: 2.1 }
+      { id: 7,  days: 7,  rate: 1.0 },
+      { id: 15, days: 15, rate: 1.5 },
+      { id: 30, days: 30, rate: 2.5 }
     ];
 
     // ===================== i18n =====================
     const i18n = {
       en: {
-        balance: "Balance", mining: "Mining", earned: "Earned",
-        activeMining: "Active Mining", progress: "Progress",
-        reward: "Reward", deposit: "Deposit",
-        selectDeposit: "Select Deposit (GRAM)", selectPlan: "Select Plan",
+        status: "Status", mined: "Mined", total: "Total",
+        activeMining: "Active Mining", timeLeft: "Time Remaining",
+        progress: "Progress", rate: "Rate", liveEarn: "Live Earned",
+        enterAmount: "Enter Amount (USD)", amountHint: "Min $20 · Max $800",
+        selectPlan: "Select Period",
+        turboDesc: "+0.1% rate · Cost 5 GRAM",
+        activateTurbo: "Activate Turbo (5 GRAM)",
         payStart: "Pay & Start Mining", withdraw: "Withdraw",
-        connect: "Connect", disconnect: "Disconnect",
-        howTitle: "How it works",
-        howDepositTitle: "Deposit",
-        howDeposit: "1. Connect your Keeper wallet.<br>2. Choose deposit amount (1–10 GRAM) and plan.<br>3. Click “Pay & Start Mining”. GRAM will be sent to the project wallet.<br>4. Mining starts automatically after payment.",
-        howWithdrawTitle: "Withdraw",
-        howWithdraw: "The Withdraw button stays locked (gray) while mining is active.<br>After the plan finishes, the button turns green and you can claim your reward + deposit.",
-        rulesTitle: "Rules",
-        rules: "<li>All plans run for the selected duration only.</li><li>Reward is fixed and paid at the end of the plan.</li><li>Higher deposit multiplies the base reward (×1 to ×10).</li><li>State is saved. Closing the app does not reset progress.</li><li>Only Keeper wallet is supported.</li>",
-        days: "days",
+        disconnect: "Disconnect",
+        promo: "Promo Code", comingSoon: "Coming soon",
+        ratesTitle: "Mining Rates",
+        ratesList: "<li>7 days → 1%</li><li>15 days → 1.5%</li><li>30 days → 2.5%</li><li>Turbo → +0.1%</li>",
+        anonNote: "Mining runs anonymously. Progress is saved per wallet.",
         toastConnected: "Wallet connected",
         toastDisconnected: "Wallet disconnected",
-        toastNeedConnect: "Please connect wallet first",
-        toastNeedSelect: "Select deposit and plan",
+        toastNeedConnect: "Connect wallet first",
+        toastNeedAmount: "Enter amount between $20 – $800",
+        toastNeedPlan: "Select a period",
         toastPaid: "Payment successful! Mining started.",
         toastPayFailed: "Payment cancelled or failed",
-        toastMiningActive: "You already have an active plan",
+        toastTurboOn: "Turbo activated!",
+        toastTurboPaid: "Turbo payment successful. Press Activate.",
         toastWithdrawOk: "Withdrawn successfully",
         toastNothing: "Nothing to withdraw",
         finished: "Finished",
-        paying: "Confirm in wallet..."
+        paying: "Confirm in wallet...",
+        idle: "Idle",
+        mining: "Mining",
+        days: "days"
       },
       ru: {
-        balance: "Баланс", mining: "Майнинг", earned: "Заработано",
-        activeMining: "Активный майнинг", progress: "Прогресс",
-        reward: "Награда", deposit: "Депозит",
-        selectDeposit: "Выберите депозит (GRAM)", selectPlan: "Выберите план",
+        status: "Статус", mined: "Добыто", total: "Всего",
+        activeMining: "Активный майнинг", timeLeft: "Осталось времени",
+        progress: "Прогресс", rate: "Ставка", liveEarn: "Заработано",
+        enterAmount: "Введите сумму (USD)", amountHint: "Мин $20 · Макс $800",
+        selectPlan: "Выберите период",
+        turboDesc: "+0.1% · Стоимость 5 GRAM",
+        activateTurbo: "Активировать Turbo (5 GRAM)",
         payStart: "Оплатить и начать", withdraw: "Вывести",
-        connect: "Подключить", disconnect: "Отключить",
-        howTitle: "Как это работает",
-        howDepositTitle: "Депозит",
-        howDeposit: "1. Подключите кошелёк Keeper.<br>2. Выберите сумму (1–10 GRAM) и план.<br>3. Нажмите «Оплатить и начать». GRAM будет отправлен на кошелёк проекта.<br>4. Майнинг начнётся автоматически.",
-        howWithdrawTitle: "Вывод",
-        howWithdraw: "Кнопка вывода заблокирована (серая) во время майнинга.<br>После окончания плана кнопка станет зелёной — можно забрать награду + депозит.",
-        rulesTitle: "Правила",
-        rules: "<li>Все планы работают только выбранный срок.</li><li>Награда фиксированная и выплачивается в конце.</li><li>Больший депозит умножает базовую награду (×1–×10).</li><li>Состояние сохраняется. Закрытие приложения не сбрасывает прогресс.</li><li>Поддерживается только Keeper.</li>",
-        days: "дней",
+        disconnect: "Отключить",
+        promo: "Промокод", comingSoon: "Скоро",
+        ratesTitle: "Ставки майнинга",
+        ratesList: "<li>7 дней → 1%</li><li>15 дней → 1.5%</li><li>30 дней → 2.5%</li><li>Turbo → +0.1%</li>",
+        anonNote: "Майнинг анонимный. Прогресс сохраняется по кошельку.",
         toastConnected: "Кошелёк подключён",
         toastDisconnected: "Кошелёк отключён",
         toastNeedConnect: "Сначала подключите кошелёк",
-        toastNeedSelect: "Выберите депозит и план",
+        toastNeedAmount: "Введите сумму от $20 до $800",
+        toastNeedPlan: "Выберите период",
         toastPaid: "Оплата прошла! Майнинг начат.",
         toastPayFailed: "Оплата отменена или не удалась",
-        toastMiningActive: "У вас уже есть активный план",
+        toastTurboOn: "Turbo активирован!",
+        toastTurboPaid: "Оплата Turbo успешна. Нажмите Активировать.",
         toastWithdrawOk: "Успешно выведено",
         toastNothing: "Нечего выводить",
         finished: "Завершено",
-        paying: "Подтвердите в кошельке..."
+        paying: "Подтвердите в кошельке...",
+        idle: "Ожидание",
+        mining: "Майнинг",
+        days: "дней"
       },
       ar: {
-        balance: "الرصيد", mining: "التعدين", earned: "المكاسب",
-        activeMining: "تعدين نشط", progress: "التقدم",
-        reward: "المكافأة", deposit: "الإيداع",
-        selectDeposit: "اختر مبلغ الإيداع (GRAM)", selectPlan: "اختر الخطة",
+        status: "الحالة", mined: "تم تعدينه", total: "المجموع",
+        activeMining: "تعدين نشط", timeLeft: "الوقت المتبقي",
+        progress: "التقدم", rate: "النسبة", liveEarn: "الأرباح الحية",
+        enterAmount: "أدخل المبلغ (USD)", amountHint: "الحد الأدنى $20 · الحد الأقصى $800",
+        selectPlan: "اختر المدة",
+        turboDesc: "+0.1% · التكلفة 5 GRAM",
+        activateTurbo: "تفعيل Turbo (5 GRAM)",
         payStart: "ادفع وابدأ التعدين", withdraw: "سحب",
-        connect: "اتصال", disconnect: "قطع الاتصال",
-        howTitle: "كيف يعمل",
-        howDepositTitle: "الإيداع",
-        howDeposit: "1. قم بتوصيل محفظة Keeper.<br>2. اختر المبلغ (1–10 GRAM) والخطة.<br>3. اضغط «ادفع وابدأ». سيتم إرسال GRAM إلى محفظة المشروع.<br>4. يبدأ التعدين تلقائياً بعد الدفع.",
-        howWithdrawTitle: "السحب",
-        howWithdraw: "زر السحب يبقى مقفلاً (رمادي) أثناء التعدين.<br>بعد انتهاء الخطة يصبح الزر أخضر ويمكنك سحب المكافأة + الإيداع.",
-        rulesTitle: "القواعد",
-        rules: "<li>جميع الخطط تعمل للمدة المحددة فقط.</li><li>المكافأة ثابتة وتُدفع في نهاية الخطة.</li><li>الإيداع الأعلى يضاعف المكافأة الأساسية (×1 إلى ×10).</li><li>يتم حفظ الحالة. إغلاق التطبيق لا يعيد التقدم.</li><li>يُدعم محفظة Keeper فقط.</li>",
-        days: "أيام",
+        disconnect: "قطع الاتصال",
+        promo: "رمز ترويجي", comingSoon: "قريباً",
+        ratesTitle: "نسب التعدين",
+        ratesList: "<li>7 أيام → 1%</li><li>15 يوم → 1.5%</li><li>30 يوم → 2.5%</li><li>Turbo → +0.1%</li>",
+        anonNote: "التعدين مجهول. يتم حفظ التقدم حسب المحفظة.",
         toastConnected: "تم توصيل المحفظة",
-        toastDisconnected: "تم قطع اتصال المحفظة",
-        toastNeedConnect: "يرجى توصيل المحفظة أولاً",
-        toastNeedSelect: "اختر الإيداع والخطة",
+        toastDisconnected: "تم قطع الاتصال",
+        toastNeedConnect: "قم بتوصيل المحفظة أولاً",
+        toastNeedAmount: "أدخل مبلغاً بين $20 و $800",
+        toastNeedPlan: "اختر المدة",
         toastPaid: "تم الدفع بنجاح! بدأ التعدين.",
         toastPayFailed: "تم إلغاء الدفع أو فشل",
-        toastMiningActive: "لديك خطة نشطة بالفعل",
+        toastTurboOn: "تم تفعيل Turbo!",
+        toastTurboPaid: "تم دفع Turbo. اضغط تفعيل.",
         toastWithdrawOk: "تم السحب بنجاح",
         toastNothing: "لا يوجد شيء للسحب",
         finished: "انتهى",
-        paying: "أكد في المحفظة..."
+        paying: "أكد في المحفظة...",
+        idle: "خامل",
+        mining: "تعدين",
+        days: "أيام"
       }
     };
 
     // ===================== STATE =====================
+    // Keyed by wallet address so each user is isolated
+    let currentWallet = null;
     let state = {
       lang: "en",
-      selectedDeposit: 1,
       selectedPlan: null,
-      mining: null,          // { planId, days, deposit, reward, start, end, finished }
-      pendingWithdraw: 0
+      amountUsd: null,
+      turboPending: false,   // paid 5 GRAM but not yet activated
+      turboActive: false,
+      mining: null           // { planId, days, rate, amountUsd, amountGram, start, end, finished, earned }
     };
 
-    const STORAGE_KEY = "gram_miner_v3";
+    const STORAGE_PREFIX = "gram_miner_v4_";
 
     // ===================== TON CONNECT =====================
     let tonConnectUI = null;
     let isConnected = false;
-    let userAddress = null;
 
     function initTonConnect() {
-      // Manifest must be hosted on HTTPS. 
-      // When you upload both files to your domain, this will work automatically.
+      // Fixed correct manifest for this GitHub Pages
       const manifestUrl = "https://daimonshop.github.io/Miner/tonconnect-manifest.json";
 
       tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
         manifestUrl: manifestUrl,
         buttonRootId: "ton-connect-button",
-        uiPreferences: {
-          theme: "DARK",
-          borderRadius: "s"
-        }
+        uiPreferences: { theme: "DARK", borderRadius: "s" }
       });
 
-      // Restore previous connection + listen to changes
       tonConnectUI.onStatusChange(wallet => {
         if (wallet) {
           isConnected = true;
-          userAddress = wallet.account.address;
+          currentWallet = wallet.account.address;
+          loadStateForWallet(currentWallet);
           onWalletConnected(wallet);
         } else {
           isConnected = false;
-          userAddress = null;
+          currentWallet = null;
           onWalletDisconnected();
         }
       });
     }
 
     function onWalletConnected(wallet) {
-      const short = userAddress.slice(0, 6) + "..." + userAddress.slice(-4);
+      const short = currentWallet.slice(0, 6) + "..." + currentWallet.slice(-4);
       document.getElementById("walletAddressDisplay").textContent = short;
       document.getElementById("addressBar").classList.remove("hidden");
-      document.getElementById("userBalance").textContent = "Connected";
-      updateActionButtons();
+      updateAll();
       showToast(t("toastConnected"));
     }
 
     function onWalletDisconnected() {
       document.getElementById("addressBar").classList.add("hidden");
-      document.getElementById("userBalance").textContent = "—";
-      updateActionButtons();
+      state.mining = null;
+      updateAll();
       showToast(t("toastDisconnected"));
     }
 
     async function disconnectWallet() {
-      if (tonConnectUI) {
-        await tonConnectUI.disconnect();
-      }
+      if (tonConnectUI) await tonConnectUI.disconnect();
     }
 
-    // ===================== PERSISTENCE =====================
-    function save() {
+    // ===================== PERSISTENCE (per wallet) =====================
+    function storageKey(addr) {
+      return STORAGE_PREFIX + addr;
+    }
+
+    function saveState() {
+      if (!currentWallet) return;
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(storageKey(currentWallet), JSON.stringify(state));
       } catch (e) {}
     }
 
-    function load() {
+    function loadStateForWallet(addr) {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(storageKey(addr));
         if (raw) {
           const saved = JSON.parse(raw);
           state = { ...state, ...saved };
+        } else {
+          // fresh wallet
+          state.selectedPlan = null;
+          state.amountUsd = null;
+          state.turboPending = false;
+          state.turboActive = false;
+          state.mining = null;
         }
       } catch (e) {}
     }
@@ -475,18 +486,16 @@
       document.querySelectorAll("[data-i18n-html]").forEach(el => {
         el.innerHTML = t(el.getAttribute("data-i18n-html"));
       });
-
       document.querySelectorAll(".lang-btn").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.lang === state.lang);
       });
-
       renderPlans();
-      updateActionButtons();
+      updateAll();
     }
 
     function setLang(lang) {
       state.lang = lang;
-      save();
+      saveState();
       applyLang();
     }
 
@@ -498,170 +507,170 @@
     }
 
     // ===================== RENDER =====================
-    function renderDeposits() {
-      const grid = document.getElementById("depositGrid");
-      grid.innerHTML = "";
-      for (let i = 1; i <= 10; i++) {
-        const btn = document.createElement("button");
-        btn.className = `deposit-btn card-inner py-2 text-sm font-medium ${state.selectedDeposit === i ? "selected" : ""}`;
-        btn.textContent = i;
-        btn.onclick = () => {
-          if (state.mining && !state.mining.finished) return;
-          state.selectedDeposit = i;
-          save();
-          renderDeposits();
-          renderPlans();
-          updateActionButtons();
-        };
-        grid.appendChild(btn);
-      }
-    }
-
     function renderPlans() {
       const grid = document.getElementById("plansGrid");
       grid.innerHTML = "";
-      const mult = state.selectedDeposit || 1;
-
       PLANS.forEach(plan => {
-        const reward = +(plan.baseReward * mult).toFixed(2);
         const card = document.createElement("div");
-        card.className = `plan-card card p-3.5 ${state.selectedPlan === plan.id ? "selected" : ""}`;
+        card.className = `plan-card card p-3 text-center ${state.selectedPlan === plan.id ? "selected" : ""}`;
         card.onclick = () => {
           if (state.mining && !state.mining.finished) return;
           state.selectedPlan = plan.id;
-          save();
+          saveState();
           renderPlans();
           updateActionButtons();
         };
+        const finalRate = plan.rate + (state.turboActive ? 0.1 : 0);
         card.innerHTML = `
-          <div class="text-lg font-bold mb-0.5">${plan.days} <span class="text-xs font-normal text-[#8b919a]">${t("days")}</span></div>
-          <div class="text-[#a3e635] font-semibold text-sm">+${reward} GRAM</div>
-          <div class="text-[10px] text-[#6b7280] mt-1">${mult}× base</div>
+          <div class="text-lg font-bold">${plan.days}</div>
+          <div class="text-[10px] text-[#8b919a]">${t("days")}</div>
+          <div class="text-[#a3e635] font-semibold text-sm mt-1">${finalRate}%</div>
         `;
         grid.appendChild(card);
       });
     }
 
-    function updateStats() {
-      document.getElementById("totalEarned").textContent = (state.pendingWithdraw || 0).toFixed(2);
-
-      if (state.mining && !state.mining.finished) {
-        document.getElementById("miningStatus").textContent = state.mining.deposit + " GRAM";
-      } else if (state.mining && state.mining.finished) {
-        document.getElementById("miningStatus").textContent = t("finished");
-      } else {
-        document.getElementById("miningStatus").textContent = "—";
-      }
-    }
-
     function updateActionButtons() {
       const payBtn = document.getElementById("payBtn");
       const withdrawBtn = document.getElementById("withdrawBtn");
+      const turboBtn = document.getElementById("turboBtn");
 
+      const amount = parseFloat(document.getElementById("amountInput").value);
       const canPay = isConnected &&
-                     state.selectedDeposit &&
+                     amount >= 20 && amount <= 800 &&
                      state.selectedPlan &&
                      (!state.mining || state.mining.finished);
 
-      if (canPay) {
-        payBtn.disabled = false;
-        payBtn.className = "w-full py-3.5 rounded-xl font-semibold text-sm btn-primary";
-      } else {
-        payBtn.disabled = true;
-        payBtn.className = "w-full py-3.5 rounded-xl font-semibold text-sm btn-primary btn-disabled";
-      }
+      payBtn.disabled = !canPay;
+      payBtn.className = canPay
+        ? "w-full py-3.5 rounded-xl font-semibold text-sm btn-primary mb-5"
+        : "w-full py-3.5 rounded-xl font-semibold text-sm btn-primary btn-disabled mb-5";
 
-      if (state.mining && state.mining.finished && state.pendingWithdraw > 0) {
+      // Withdraw only when finished
+      if (state.mining && state.mining.finished) {
         withdrawBtn.disabled = false;
-        withdrawBtn.className = "w-full py-3.5 rounded-xl font-semibold text-sm btn-green";
+        withdrawBtn.className = "w-full py-3.5 rounded-xl font-semibold text-sm btn-green mb-5";
       } else {
         withdrawBtn.disabled = true;
-        withdrawBtn.className = "w-full py-3.5 rounded-xl font-semibold text-sm btn-disabled";
+        withdrawBtn.className = "w-full py-3.5 rounded-xl font-semibold text-sm btn-disabled mb-5";
+      }
+
+      // Turbo button
+      if (state.turboActive) {
+        document.getElementById("turboStatus").textContent = "ON";
+        document.getElementById("turboStatus").className = "text-xs font-medium text-[#22c55e]";
+        turboBtn.disabled = true;
+        turboBtn.className = "w-full py-2.5 rounded-xl text-sm font-semibold btn-disabled";
+      } else if (state.turboPending) {
+        document.getElementById("turboStatus").textContent = "READY";
+        document.getElementById("turboStatus").className = "text-xs font-medium text-[#f59e0b]";
+        turboBtn.disabled = false;
+        turboBtn.className = "w-full py-2.5 rounded-xl text-sm font-semibold btn-turbo";
+        turboBtn.querySelector("span").textContent = t("activateTurbo").replace("(5 GRAM)", "→ Activate");
+      } else {
+        document.getElementById("turboStatus").textContent = "OFF";
+        document.getElementById("turboStatus").className = "text-xs font-medium text-[#6b7280]";
+        turboBtn.disabled = !isConnected;
+        turboBtn.className = isConnected
+          ? "w-full py-2.5 rounded-xl text-sm font-semibold btn-turbo"
+          : "w-full py-2.5 rounded-xl text-sm font-semibold btn-turbo btn-disabled";
       }
     }
 
     function updateActivePanel() {
       const panel = document.getElementById("activePanel");
+      const inputSec = document.getElementById("inputSection");
+
       if (!state.mining) {
         panel.classList.add("hidden");
+        inputSec.classList.remove("hidden");
+        document.getElementById("statusText").textContent = t("idle");
+        document.getElementById("liveMined").textContent = "0.00";
         return;
       }
+
       panel.classList.remove("hidden");
+      inputSec.classList.add("hidden");
 
       const m = state.mining;
       document.getElementById("planLabel").textContent = m.days + " " + t("days");
-      document.getElementById("activeReward").textContent = m.reward.toFixed(2) + " GRAM";
-      document.getElementById("activeDeposit").textContent = m.deposit + " GRAM";
-      document.getElementById("endDate").textContent = new Date(m.end).toLocaleDateString();
+      document.getElementById("activeRate").textContent = m.rate + "%";
+      document.getElementById("statusText").textContent = m.finished ? t("finished") : t("mining");
 
       const now = Date.now();
       let progress = 0;
+      let earned = 0;
+
       if (m.finished || now >= m.end) {
         progress = 100;
-        if (!m.finished) finishMining();
+        earned = m.amountUsd * (m.rate / 100);
+        if (!m.finished) finishMining(earned);
       } else {
-        progress = ((now - m.start) / (m<end - m.start)) * 100;
+        progress = ((now - m.start) / (m.end - m.start)) * 100;
+        // linear accrual
+        earned = m.amountUsd * (m.rate / 100) * (progress / 100);
       }
       progress = Math.min(100, Math.max(0, progress));
+      earned = Math.max(0, earned);
+
       document.getElementById("progressBar").style.width = progress + "%";
       document.getElementById("progressText").textContent = Math.floor(progress) + "%";
+      document.getElementById("liveEarned").textContent = earned.toFixed(4);
+      document.getElementById("liveMined").textContent = earned.toFixed(4);
+      document.getElementById("totalMined").textContent = (m.finished ? earned : earned).toFixed(4);
 
+      // Digital countdown
       const left = Math.max(0, m.end - now);
-      document.getElementById("timeLeft").textContent = formatRemaining(left);
+      document.getElementById("digitalTimer").textContent = formatDigital(left);
     }
 
-    function formatRemaining(ms) {
-      if (ms <= 0) return t("finished");
-      const d = Math.floor(ms / 86400000);
-      const h = Math.floor((ms % 86400000) / 3600000);
-      const m = Math.floor((ms % 3600000) / 60000);
-      if (d > 0) return `${d}d ${h}h ${m}m`;
-      return `${h}h ${m}m`;
+    function formatDigital(ms) {
+      if (ms <= 0) return "00:00:00:00";
+      const totalSec = Math.floor(ms / 1000);
+      const d = Math.floor(totalSec / 86400);
+      const h = Math.floor((totalSec % 86400) / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return `${String(d).padStart(2,"0")}:${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
     }
 
-    // ===================== PAY & MINING =====================
+    // ===================== ACTIONS =====================
     async function payAndStart() {
       if (!isConnected) return showToast(t("toastNeedConnect"));
-      if (!state.selectedDeposit || !state.selectedPlan) return showToast(t("toastNeedSelect"));
-      if (state.mining && !state.mining.finished) return showToast(t("toastMiningActive"));
+      const amountUsd = parseFloat(document.getElementById("amountInput").value);
+      if (!amountUsd || amountUsd < 20 || amountUsd > 800) return showToast(t("toastNeedAmount"));
+      if (!state.selectedPlan) return showToast(t("toastNeedPlan"));
+      if (state.mining && !state.mining.finished) return;
 
       const plan = PLANS.find(p => p.id === state.selectedPlan);
-      const deposit = state.selectedDeposit;
-      const reward = +(plan.baseReward * deposit).toFixed(2);
-
-      // Amount in nanotons (1 GRAM = 1_000_000_000 nanotons)
-      const amountNano = (deposit * 1e9).toFixed(0);
+      const rate = plan.rate + (state.turboActive ? 0.1 : 0);
+      const amountGram = amountUsd / GRAM_USD_RATE;
+      const amountNano = Math.floor(amountGram * 1e9).toString();
 
       const transaction = {
-        validUntil: Math.floor(Date.now() / 1000) + 600, // 10 minutes
-        messages: [
-          {
-            address: OWNER_ADDRESS,
-            amount: amountNano
-          }
-        ]
+        validUntil: Math.floor(Date.now() / 1000) + 600,
+        messages: [{ address: OWNER_ADDRESS, amount: amountNano }]
       };
 
       try {
         showToast(t("paying"));
         await tonConnectUI.sendTransaction(transaction);
 
-        // Payment successful → start mining
         const now = Date.now();
         const durationMs = plan.days * 24 * 60 * 60 * 1000;
 
         state.mining = {
           planId: plan.id,
           days: plan.days,
-          deposit: deposit,
-          reward: reward,
+          rate: rate,
+          amountUsd: amountUsd,
+          amountGram: amountGram,
           start: now,
           end: now + durationMs,
-          finished: false
+          finished: false,
+          earned: 0
         };
-        state.pendingWithdraw = 0;
-        save();
-
+        saveState();
         showToast(t("toastPaid"));
         updateAll();
       } catch (err) {
@@ -670,48 +679,78 @@
       }
     }
 
-    function finishMining() {
+    async function activateTurbo() {
+      if (!isConnected) return showToast(t("toastNeedConnect"));
+
+      // If already pending → just activate
+      if (state.turboPending) {
+        state.turboPending = false;
+        state.turboActive = true;
+        saveState();
+        renderPlans();
+        updateActionButtons();
+        showToast(t("toastTurboOn"));
+        return;
+      }
+
+      // Pay 5 GRAM
+      const amountNano = (TURBO_COST_GRAM * 1e9).toString();
+      const transaction = {
+        validUntil: Math.floor(Date.now() / 1000) + 600,
+        messages: [{ address: OWNER_ADDRESS, amount: amountNano }]
+      };
+
+      try {
+        showToast(t("paying"));
+        await tonConnectUI.sendTransaction(transaction);
+        state.turboPending = true;
+        saveState();
+        updateActionButtons();
+        showToast(t("toastTurboPaid"));
+      } catch (err) {
+        console.error(err);
+        showToast(t("toastPayFailed"));
+      }
+    }
+
+    function finishMining(finalEarned) {
       if (!state.mining || state.mining.finished) return;
       state.mining.finished = true;
-      // Reward + original deposit
-      state.pendingWithdraw = +(state.mining.reward + state.mining.deposit).toFixed(2);
-      save();
+      state.mining.earned = finalEarned;
+      saveState();
       updateAll();
     }
 
     function withdraw() {
-      if (!state.mining || !state.mining.finished || state.pendingWithdraw <= 0) {
-        return showToast(t("toastNothing"));
-      }
-      // In real version you would send the pending amount back to user.
-      // For now we just clear the local state (you handle real payout manually or via bot).
-      state.pendingWithdraw = 0;
+      if (!state.mining || !state.mining.finished) return showToast(t("toastNothing"));
+      // In production you would send the earned amount back.
+      // For now we clear the local mining state.
       state.mining = null;
-      save();
+      saveState();
       showToast(t("toastWithdrawOk"));
       updateAll();
     }
 
-    // ===================== MAIN =====================
+    // ===================== MAIN LOOP =====================
     function updateAll() {
-      updateStats();
       updateActivePanel();
       updateActionButtons();
-      renderDeposits();
       renderPlans();
     }
 
     setInterval(() => {
       if (state.mining && !state.mining.finished) {
         updateActivePanel();
-        updateActionButtons();
       }
     }, 1000);
 
+    // Amount input listener
+    document.getElementById("amountInput").addEventListener("input", () => {
+      updateActionButtons();
+    });
+
     // INIT
-    load();
     applyLang();
-    renderDeposits();
     renderPlans();
     updateAll();
     initTonConnect();
