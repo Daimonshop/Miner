@@ -201,13 +201,13 @@
     <!-- Amount Input (only when not mining) -->
     <div id="inputSection">
       <div class="mb-4">
-        <div class="text-xs font-medium text-[#8b919a] mb-2" data-i18n="enterAmount">Enter Amount (USD)</div>
+        <div class="text-xs font-medium text-[#8b919a] mb-2" data-i18n="enterAmount">Enter Amount (GRAM)</div>
         <div class="card p-3 flex items-center gap-2">
-          <span class="text-[#8b919a]">$</span>
-          <input type="number" id="amountInput" min="20" max="800" step="1" placeholder="20 – 800"
+          <span class="text-[#8b919a] text-sm">GRAM</span>
+          <input type="number" id="amountInput" min="1" max="500" step="0.1" placeholder="1 – 500"
             class="bg-transparent w-full outline-none text-sm font-medium" />
         </div>
-        <div class="text-[10px] text-[#6b7280] mt-1.5" data-i18n="amountHint">Min $20 · Max $800</div>
+        <div class="text-[10px] text-[#6b7280] mt-1.5" data-i18n="amountHint">Min 1 · Max 500 GRAM</div>
       </div>
 
       <!-- Plans -->
@@ -275,8 +275,10 @@
   <script>
     // ===================== CONFIG =====================
     const OWNER_ADDRESS = "UQAm6dhvdikp_zaGbSqiMhMSTrw2DY9WoaIYqQuwUt82fR5h";
-    const GRAM_USD_RATE = 5; // approximate: 1 GRAM ≈ $5 (adjust later)
     const TURBO_COST_GRAM = 5;
+
+    // Manifest is hardcoded here (correct GitHub Pages URL)
+    const MANIFEST_URL = "https://daimonshop.github.io/Miner/tonconnect-manifest.json";
 
     const PLANS = [
       { id: 7,  days: 7,  rate: 1.0 },
@@ -290,7 +292,7 @@
         status: "Status", mined: "Mined", total: "Total",
         activeMining: "Active Mining", timeLeft: "Time Remaining",
         progress: "Progress", rate: "Rate", liveEarn: "Live Earned",
-        enterAmount: "Enter Amount (USD)", amountHint: "Min $20 · Max $800",
+        enterAmount: "Enter Amount (GRAM)", amountHint: "Min 1 · Max 500 GRAM",
         selectPlan: "Select Period",
         turboDesc: "+0.1% rate · Cost 5 GRAM",
         activateTurbo: "Activate Turbo (5 GRAM)",
@@ -303,7 +305,7 @@
         toastConnected: "Wallet connected",
         toastDisconnected: "Wallet disconnected",
         toastNeedConnect: "Connect wallet first",
-        toastNeedAmount: "Enter amount between $20 – $800",
+        toastNeedAmount: "Enter amount between 1 – 500 GRAM",
         toastNeedPlan: "Select a period",
         toastPaid: "Payment successful! Mining started.",
         toastPayFailed: "Payment cancelled or failed",
@@ -321,7 +323,7 @@
         status: "Статус", mined: "Добыто", total: "Всего",
         activeMining: "Активный майнинг", timeLeft: "Осталось времени",
         progress: "Прогресс", rate: "Ставка", liveEarn: "Заработано",
-        enterAmount: "Введите сумму (USD)", amountHint: "Мин $20 · Макс $800",
+        enterAmount: "Введите сумму (GRAM)", amountHint: "Мин 1 · Макс 500 GRAM",
         selectPlan: "Выберите период",
         turboDesc: "+0.1% · Стоимость 5 GRAM",
         activateTurbo: "Активировать Turbo (5 GRAM)",
@@ -334,7 +336,7 @@
         toastConnected: "Кошелёк подключён",
         toastDisconnected: "Кошелёк отключён",
         toastNeedConnect: "Сначала подключите кошелёк",
-        toastNeedAmount: "Введите сумму от $20 до $800",
+        toastNeedAmount: "Введите сумму от 1 до 500 GRAM",
         toastNeedPlan: "Выберите период",
         toastPaid: "Оплата прошла! Майнинг начат.",
         toastPayFailed: "Оплата отменена или не удалась",
@@ -352,7 +354,7 @@
         status: "الحالة", mined: "تم تعدينه", total: "المجموع",
         activeMining: "تعدين نشط", timeLeft: "الوقت المتبقي",
         progress: "التقدم", rate: "النسبة", liveEarn: "الأرباح الحية",
-        enterAmount: "أدخل المبلغ (USD)", amountHint: "الحد الأدنى $20 · الحد الأقصى $800",
+        enterAmount: "أدخل المبلغ (GRAM)", amountHint: "الحد الأدنى 1 · الحد الأقصى 500 GRAM",
         selectPlan: "اختر المدة",
         turboDesc: "+0.1% · التكلفة 5 GRAM",
         activateTurbo: "تفعيل Turbo (5 GRAM)",
@@ -365,7 +367,7 @@
         toastConnected: "تم توصيل المحفظة",
         toastDisconnected: "تم قطع الاتصال",
         toastNeedConnect: "قم بتوصيل المحفظة أولاً",
-        toastNeedAmount: "أدخل مبلغاً بين $20 و $800",
+        toastNeedAmount: "أدخل مبلغاً بين 1 و 500 GRAM",
         toastNeedPlan: "اختر المدة",
         toastPaid: "تم الدفع بنجاح! بدأ التعدين.",
         toastPayFailed: "تم إلغاء الدفع أو فشل",
@@ -382,29 +384,24 @@
     };
 
     // ===================== STATE =====================
-    // Keyed by wallet address so each user is isolated
     let currentWallet = null;
     let state = {
       lang: "en",
       selectedPlan: null,
-      amountUsd: null,
-      turboPending: false,   // paid 5 GRAM but not yet activated
+      turboPending: false,
       turboActive: false,
-      mining: null           // { planId, days, rate, amountUsd, amountGram, start, end, finished, earned }
+      mining: null
     };
 
-    const STORAGE_PREFIX = "gram_miner_v4_";
+    const STORAGE_PREFIX = "gram_miner_v5_";
 
     // ===================== TON CONNECT =====================
     let tonConnectUI = null;
     let isConnected = false;
 
     function initTonConnect() {
-      // Fixed correct manifest for this GitHub Pages
-      const manifestUrl = "https://daimonshop.github.io/Miner/tonconnect-manifest.json";
-
       tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
-        manifestUrl: manifestUrl,
+        manifestUrl: MANIFEST_URL,
         buttonRootId: "ton-connect-button",
         uiPreferences: { theme: "DARK", borderRadius: "s" }
       });
@@ -461,9 +458,7 @@
           const saved = JSON.parse(raw);
           state = { ...state, ...saved };
         } else {
-          // fresh wallet
           state.selectedPlan = null;
-          state.amountUsd = null;
           state.turboPending = false;
           state.turboActive = false;
           state.mining = null;
@@ -537,7 +532,7 @@
 
       const amount = parseFloat(document.getElementById("amountInput").value);
       const canPay = isConnected &&
-                     amount >= 20 && amount <= 800 &&
+                     amount >= 1 && amount <= 500 &&
                      state.selectedPlan &&
                      (!state.mining || state.mining.finished);
 
@@ -546,7 +541,6 @@
         ? "w-full py-3.5 rounded-xl font-semibold text-sm btn-primary mb-5"
         : "w-full py-3.5 rounded-xl font-semibold text-sm btn-primary btn-disabled mb-5";
 
-      // Withdraw only when finished
       if (state.mining && state.mining.finished) {
         withdrawBtn.disabled = false;
         withdrawBtn.className = "w-full py-3.5 rounded-xl font-semibold text-sm btn-green mb-5";
@@ -555,7 +549,6 @@
         withdrawBtn.className = "w-full py-3.5 rounded-xl font-semibold text-sm btn-disabled mb-5";
       }
 
-      // Turbo button
       if (state.turboActive) {
         document.getElementById("turboStatus").textContent = "ON";
         document.getElementById("turboStatus").className = "text-xs font-medium text-[#22c55e]";
@@ -566,7 +559,7 @@
         document.getElementById("turboStatus").className = "text-xs font-medium text-[#f59e0b]";
         turboBtn.disabled = false;
         turboBtn.className = "w-full py-2.5 rounded-xl text-sm font-semibold btn-turbo";
-        turboBtn.querySelector("span").textContent = t("activateTurbo").replace("(5 GRAM)", "→ Activate");
+        turboBtn.querySelector("span").textContent = "→ Activate";
       } else {
         document.getElementById("turboStatus").textContent = "OFF";
         document.getElementById("turboStatus").className = "text-xs font-medium text-[#6b7280]";
@@ -603,12 +596,11 @@
 
       if (m.finished || now >= m.end) {
         progress = 100;
-        earned = m.amountUsd * (m.rate / 100);
+        earned = m.amountGram * (m.rate / 100);
         if (!m.finished) finishMining(earned);
       } else {
         progress = ((now - m.start) / (m.end - m.start)) * 100;
-        // linear accrual
-        earned = m.amountUsd * (m.rate / 100) * (progress / 100);
+        earned = m.amountGram * (m.rate / 100) * (progress / 100);
       }
       progress = Math.min(100, Math.max(0, progress));
       earned = Math.max(0, earned);
@@ -617,9 +609,8 @@
       document.getElementById("progressText").textContent = Math.floor(progress) + "%";
       document.getElementById("liveEarned").textContent = earned.toFixed(4);
       document.getElementById("liveMined").textContent = earned.toFixed(4);
-      document.getElementById("totalMined").textContent = (m.finished ? earned : earned).toFixed(4);
+      document.getElementById("totalMined").textContent = earned.toFixed(4);
 
-      // Digital countdown
       const left = Math.max(0, m.end - now);
       document.getElementById("digitalTimer").textContent = formatDigital(left);
     }
@@ -637,14 +628,13 @@
     // ===================== ACTIONS =====================
     async function payAndStart() {
       if (!isConnected) return showToast(t("toastNeedConnect"));
-      const amountUsd = parseFloat(document.getElementById("amountInput").value);
-      if (!amountUsd || amountUsd < 20 || amountUsd > 800) return showToast(t("toastNeedAmount"));
+      const amountGram = parseFloat(document.getElementById("amountInput").value);
+      if (!amountGram || amountGram < 1 || amountGram > 500) return showToast(t("toastNeedAmount"));
       if (!state.selectedPlan) return showToast(t("toastNeedPlan"));
       if (state.mining && !state.mining.finished) return;
 
       const plan = PLANS.find(p => p.id === state.selectedPlan);
       const rate = plan.rate + (state.turboActive ? 0.1 : 0);
-      const amountGram = amountUsd / GRAM_USD_RATE;
       const amountNano = Math.floor(amountGram * 1e9).toString();
 
       const transaction = {
@@ -663,7 +653,6 @@
           planId: plan.id,
           days: plan.days,
           rate: rate,
-          amountUsd: amountUsd,
           amountGram: amountGram,
           start: now,
           end: now + durationMs,
@@ -682,7 +671,6 @@
     async function activateTurbo() {
       if (!isConnected) return showToast(t("toastNeedConnect"));
 
-      // If already pending → just activate
       if (state.turboPending) {
         state.turboPending = false;
         state.turboActive = true;
@@ -693,7 +681,6 @@
         return;
       }
 
-      // Pay 5 GRAM
       const amountNano = (TURBO_COST_GRAM * 1e9).toString();
       const transaction = {
         validUntil: Math.floor(Date.now() / 1000) + 600,
@@ -723,8 +710,6 @@
 
     function withdraw() {
       if (!state.mining || !state.mining.finished) return showToast(t("toastNothing"));
-      // In production you would send the earned amount back.
-      // For now we clear the local mining state.
       state.mining = null;
       saveState();
       showToast(t("toastWithdrawOk"));
@@ -744,7 +729,6 @@
       }
     }, 1000);
 
-    // Amount input listener
     document.getElementById("amountInput").addEventListener("input", () => {
       updateActionButtons();
     });
