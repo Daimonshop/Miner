@@ -150,6 +150,14 @@
       </div>
     </div>
 
+    
+    <!-- Preview Timer (before mining starts) -->
+    <div id="previewTimer" class="card p-4 mb-5 text-center hidden">
+      <div class="text-[10px] text-[#8b919a] mb-1" data-i18n="selectedPeriod">Selected Period</div>
+      <div class="digital-timer text-2xl text-[#e4e6eb]" id="previewDigital">00:00:00:00</div>
+      <div class="text-[10px] text-[#6b7280] mt-1" id="previewLabel">—</div>
+    </div>
+
     <div id="addressBar" class="card px-3 py-2 mb-5 text-xs text-[#8b919a] hidden flex items-center justify-between">
       <span id="walletAddressDisplay">—</span>
       <button onclick="disconnectWallet()" class="text-[#f87171] text-[11px] font-medium" data-i18n="disconnect">Disconnect</button>
@@ -191,9 +199,9 @@
     <div id="inputSection">
       <div class="mb-4">
         <div class="text-xs font-medium text-white mb-2" data-i18n="enterAmount">Enter Amount (GRAM)</div>
-        <div class="card p-3 flex items-center gap-2">
+        <div id="amountBox" class="card p-3 flex items-center gap-2 opacity-50 pointer-events-none" style="border-color:#2e333a;">
           <span class="text-white text-sm font-medium">GRAM</span>
-          <input type="number" id="amountInput" min="20" max="800" step="0.1" placeholder="20 – 800"
+          <input type="number" id="amountInput" min="20" max="800" step="0.1" placeholder="20 – 800" disabled
             class="bg-transparent w-full outline-none text-sm font-medium text-white" />
         </div>
         <div class="text-[10px] text-white mt-1.5" data-i18n="amountHint">Min 20 · Max 800 GRAM</div>
@@ -285,7 +293,7 @@
         toastWithdrawOk: "Withdrawn successfully",
         toastNothing: "Nothing to withdraw",
         finished: "Finished", paying: "Confirm in wallet...",
-        idle: "Idle", mining: "Mining", days: "days"
+        idle: "Idle", mining: "Mining", days: "days", selectedPeriod: "Selected Period"
       },
       ru: {
         status: "Статус", mined: "Добыто", total: "Всего",
@@ -313,7 +321,7 @@
         toastWithdrawOk: "Успешно выведено",
         toastNothing: "Нечего выводить",
         finished: "Завершено", paying: "Подтвердите в кошельке...",
-        idle: "Ожидание", mining: "Майнинг", days: "дней"
+        idle: "Ожидание", mining: "Майнинг", days: "дней", selectedPeriod: "Выбранный период"
       },
       ar: {
         status: "الحالة", mined: "تم تعدينه", total: "المجموع",
@@ -341,7 +349,7 @@
         toastWithdrawOk: "تم السحب بنجاح",
         toastNothing: "لا يوجد شيء للسحب",
         finished: "انتهى", paying: "أكد في المحفظة...",
-        idle: "خامل", mining: "تعدين", days: "أيام"
+        idle: "خامل", mining: "تعدين", days: "أيام", selectedPeriod: "الفترة المحددة"
       }
     };
 
@@ -384,6 +392,15 @@
       const short = currentWallet.slice(0, 6) + "..." + currentWallet.slice(-4);
       document.getElementById("walletAddressDisplay").textContent = short;
       document.getElementById("addressBar").classList.remove("hidden");
+      // Enable amount input + green border
+      const box = document.getElementById("amountBox");
+      const inp = document.getElementById("amountInput");
+      if (box && inp) {
+        box.classList.remove("opacity-50", "pointer-events-none");
+        box.style.borderColor = "#22c55e";
+        box.style.boxShadow = "0 0 0 1px #22c55e";
+        inp.disabled = false;
+      }
       updateAll();
       showToast(t("toastConnected"));
     }
@@ -391,6 +408,17 @@
     function onWalletDisconnected() {
       document.getElementById("addressBar").classList.add("hidden");
       state.mining = null;
+      // Disable amount input
+      const box = document.getElementById("amountBox");
+      const inp = document.getElementById("amountInput");
+      if (box && inp) {
+        box.classList.add("opacity-50", "pointer-events-none");
+        box.style.borderColor = "#2e333a";
+        box.style.boxShadow = "none";
+        inp.disabled = true;
+        inp.value = "";
+      }
+      updatePreviewTimer();
       updateAll();
       showToast(t("toastDisconnected"));
     }
@@ -466,6 +494,7 @@
           saveState();
           renderPlans();
           updateActionButtons();
+          updatePreviewTimer();
         };
         const finalRate = plan.rate + (state.turboActive ? 0.1 : 0);
         card.innerHTML = `
@@ -664,10 +693,37 @@
       updateAll();
     }
 
+
+    function updatePreviewTimer() {
+      const box = document.getElementById("previewTimer");
+      const dig = document.getElementById("previewDigital");
+      const lab = document.getElementById("previewLabel");
+      if (!box) return;
+
+      // Hide preview if mining is active
+      if (state.mining && !state.mining.finished) {
+        box.classList.add("hidden");
+        return;
+      }
+
+      if (state.selectedPlan) {
+        const plan = PLANS.find(p => p.id === state.selectedPlan);
+        if (plan) {
+          box.classList.remove("hidden");
+          const ms = plan.days * 24 * 60 * 60 * 1000;
+          dig.textContent = formatDigital(ms);
+          lab.textContent = plan.days + " " + t("days") + " · " + (plan.rate + (state.turboActive ? 0.1 : 0)) + "%";
+        }
+      } else {
+        box.classList.add("hidden");
+      }
+    }
+
     function updateAll() {
       updateActivePanel();
       updateActionButtons();
       renderPlans();
+      updatePreviewTimer();
     }
 
     setInterval(() => {
