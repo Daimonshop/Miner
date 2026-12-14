@@ -110,33 +110,92 @@
     input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     input[type="number"] { -moz-appearance: textfield; }
 
-    /* Gear animation */
+    /* Individual gears animation */
     .gear-wrap {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 12px 8px 8px;
+      padding: 16px 8px 10px;
     }
-    .gear-img {
-      width: 160px;
-      max-width: 70%;
-      height: auto;
-      animation: gearSpin 28s linear infinite;
-      transform-origin: 62% 38%;
-      filter: brightness(1.05);
+    .gears-row {
+      position: relative;
+      width: 240px;
+      height: 150px;
+      margin: 0 auto;
     }
-    @keyframes gearSpin {
+    .gear {
+      position: absolute;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #1a1a1a;
+      border: 3px solid #e8e8e8;
+      box-shadow: inset 0 0 0 4px #1a1a1a, inset 0 0 0 6px #555;
+    }
+    .gear::before {
+      content: "";
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: repeating-conic-gradient(
+        from 0deg,
+        #e8e8e8 0deg 12deg,
+        transparent 12deg 24deg
+      );
+      -webkit-mask: radial-gradient(circle, transparent 52%, #000 53%);
+      mask: radial-gradient(circle, transparent 52%, #000 53%);
+    }
+    .gear .hub {
+      position: relative;
+      z-index: 2;
+      border-radius: 50%;
+      background: #111;
+      border: 2px solid #ccc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #eee;
+      font-weight: 700;
+    }
+    /* sizes & positions - chain from small to big G */
+    .g1 { width: 28px; height: 28px; left: 8px;  bottom: 18px; animation: spinCW 3s linear infinite; }
+    .g1 .hub { width: 10px; height: 10px; font-size: 0; }
+    .g2 { width: 36px; height: 36px; left: 28px; bottom: 14px; animation: spinCCW 3.6s linear infinite; }
+    .g2 .hub { width: 12px; height: 12px; font-size: 0; }
+    .g3 { width: 48px; height: 48px; left: 55px; bottom: 22px; animation: spinCW 4.5s linear infinite; }
+    .g3 .hub { width: 16px; height: 16px; font-size: 0; background: #eee; border-color: #333; }
+    .g4 { width: 40px; height: 40px; left: 95px; bottom: 48px; animation: spinCCW 4s linear infinite; }
+    .g4 .hub { width: 14px; height: 14px; font-size: 0; }
+    .g5 { width: 100px; height: 100px; right: 4px; top: 4px; animation: spinCW 8s linear infinite;
+          border-width: 4px; box-shadow: inset 0 0 0 6px #1a1a1a, inset 0 0 0 9px #666; }
+    .g5 .hub { width: 36px; height: 36px; font-size: 16px; background: #111; border: 3px solid #ddd; }
+    .g5::before {
+      background: repeating-conic-gradient(from 0deg, #e8e8e8 0deg 10deg, transparent 10deg 20deg);
+    }
+    @keyframes spinCW {
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
+    @keyframes spinCCW {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(-360deg); }
+    }
     .gear-timer {
-      margin-top: 6px;
+      margin-top: 8px;
       font-size: 13px;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.5px;
       color: #c4c4c4;
       font-weight: 500;
+    }
+    .gear-label-start {
+      position: absolute; left: 0; bottom: 0; font-size: 9px; color: #888;
+    }
+    .gear-label-gram {
+      position: absolute; right: 8px; bottom: 0; font-size: 9px; color: #888;
     }
   </style>
 </head>
@@ -181,9 +240,17 @@
     </div>
 
     <!-- Gear + small timer (preview before mining) -->
-    <div id="previewTimer" class="card mb-5 text-center hidden">
+    <div id="previewTimer" class="card mb-5 text-center">
       <div class="gear-wrap">
-        <img src="gears.jpg" alt="gears" class="gear-img" id="previewGearImg" />
+        <div class="gears-row">
+          <div class="gear g1"><div class="hub"></div></div>
+          <div class="gear g2"><div class="hub"></div></div>
+          <div class="gear g3"><div class="hub"></div></div>
+          <div class="gear g4"><div class="hub"></div></div>
+          <div class="gear g5"><div class="hub">G</div></div>
+          <span class="gear-label-start">start</span>
+          <span class="gear-label-gram">gram</span>
+        </div>
         <div class="gear-timer" id="previewDigital">00:00:00:00</div>
         <div class="text-[10px] text-[#6b7280] mt-0.5" id="previewLabel">—</div>
       </div>
@@ -205,7 +272,15 @@
 
       <!-- Gear animation during mining -->
       <div class="gear-wrap mb-2">
-        <img src="gears.jpg" alt="gears" class="gear-img" id="activeGearImg" />
+        <div class="gears-row">
+          <div class="gear g1"><div class="hub"></div></div>
+          <div class="gear g2"><div class="hub"></div></div>
+          <div class="gear g3"><div class="hub"></div></div>
+          <div class="gear g4"><div class="hub"></div></div>
+          <div class="gear g5"><div class="hub">G</div></div>
+          <span class="gear-label-start">start</span>
+          <span class="gear-label-gram">gram</span>
+        </div>
         <div class="text-[10px] text-[#8b919a] mb-0.5" data-i18n="timeLeft">Time Remaining</div>
         <div class="gear-timer" id="digitalTimer">00:00:00:00</div>
       </div>
@@ -764,21 +839,28 @@
       const lab = document.getElementById("previewLabel");
       if (!box) return;
 
+      // Hide preview gears only while active mining panel is showing
       if (state.mining && !state.mining.finished) {
         box.classList.add("hidden");
         return;
       }
+      box.classList.remove("hidden");
 
+      // Timer text only after user selects a plan
       if (state.selectedPlan) {
         const plan = PLANS.find(p => p.id === state.selectedPlan);
         if (plan) {
-          box.classList.remove("hidden");
           const ms = plan.days * 24 * 60 * 60 * 1000;
           dig.textContent = formatDigital(ms);
+          dig.style.visibility = "visible";
           lab.textContent = plan.days + " " + t("days") + " · " + (plan.rate + (state.turboActive ? 1.0 : 0)) + "%";
+          lab.style.visibility = "visible";
         }
       } else {
-        box.classList.add("hidden");
+        dig.textContent = "";
+        dig.style.visibility = "hidden";
+        lab.textContent = "";
+        lab.style.visibility = "hidden";
       }
     }
 
