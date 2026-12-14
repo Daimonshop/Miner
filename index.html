@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>GRAM Miner</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -109,6 +109,35 @@
     input[type="number"]::-webkit-inner-spin-button,
     input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     input[type="number"] { -moz-appearance: textfield; }
+
+    /* Gear animation */
+    .gear-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 8px 8px;
+    }
+    .gear-img {
+      width: 160px;
+      max-width: 70%;
+      height: auto;
+      animation: gearSpin 28s linear infinite;
+      transform-origin: 62% 38%;
+      filter: brightness(1.05);
+    }
+    @keyframes gearSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .gear-timer {
+      margin-top: 6px;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.5px;
+      color: #c4c4c4;
+      font-weight: 500;
+    }
   </style>
 </head>
 <body>
@@ -151,12 +180,13 @@
       </div>
     </div>
 
-    
-    <!-- Preview Timer (before mining starts) -->
-    <div id="previewTimer" class="card p-4 mb-5 text-center hidden">
-      <div class="text-[10px] text-[#8b919a] mb-1" data-i18n="selectedPeriod">Selected Period</div>
-      <div class="digital-timer text-2xl text-[#e4e6eb]" id="previewDigital">00:00:00:00</div>
-      <div class="text-[10px] text-[#6b7280] mt-1" id="previewLabel">—</div>
+    <!-- Gear + small timer (preview before mining) -->
+    <div id="previewTimer" class="card mb-5 text-center hidden">
+      <div class="gear-wrap">
+        <img src="gears.jpg" alt="gears" class="gear-img" id="previewGearImg" />
+        <div class="gear-timer" id="previewDigital">00:00:00:00</div>
+        <div class="text-[10px] text-[#6b7280] mt-0.5" id="previewLabel">—</div>
+      </div>
     </div>
 
     <div id="addressBar" class="card px-3 py-2 mb-5 text-xs text-[#8b919a] hidden flex items-center justify-between">
@@ -165,17 +195,21 @@
     </div>
 
     <div id="activePanel" class="card p-4 mb-5 hidden">
-      <div class="flex items-center justify-between mb-3">
+      <div class="flex items-center justify-between mb-2">
         <div class="flex items-center gap-2">
           <div class="pulse-dot"></div>
           <span class="font-medium text-sm" data-i18n="activeMining">Active Mining</span>
         </div>
         <span class="text-xs text-[#8b919a]" id="planLabel">—</span>
       </div>
-      <div class="card-inner p-4 mb-3 text-center">
-        <div class="text-[10px] text-[#8b919a] mb-1" data-i18n="timeLeft">Time Remaining</div>
-        <div class="digital-timer text-2xl text-[#e4e6eb]" id="digitalTimer">00:00:00:00</div>
+
+      <!-- Gear animation during mining -->
+      <div class="gear-wrap mb-2">
+        <img src="gears.jpg" alt="gears" class="gear-img" id="activeGearImg" />
+        <div class="text-[10px] text-[#8b919a] mb-0.5" data-i18n="timeLeft">Time Remaining</div>
+        <div class="gear-timer" id="digitalTimer">00:00:00:00</div>
       </div>
+
       <div class="card-inner p-3 mb-3">
         <div class="flex justify-between text-xs mb-1.5">
           <span class="text-[#8b919a]" data-i18n="progress">Progress</span>
@@ -213,11 +247,16 @@
         <div class="grid grid-cols-3 gap-2" id="plansGrid"></div>
       </div>
 
+      <button id="payBtn" onclick="payAndStart()" disabled
+        class="w-full py-3.5 rounded-xl font-semibold text-sm btn-primary btn-disabled mb-5">
+        <span data-i18n="payStart">Pay & Start Mining</span>
+      </button>
+
       <div class="card p-4 mb-5">
         <div class="flex items-center justify-between mb-2">
           <div>
             <div class="font-medium text-sm">Turbo Mode</div>
-            <div class="text-[10px] text-[#8b919a]" data-i18n="turboDesc">+0.1% rate · Cost 5 GRAM</div>
+            <div class="text-[10px] text-[#8b919a]" data-i18n="turboDesc">+1% rate · Cost 5 GRAM</div>
           </div>
           <div id="turboStatus" class="text-xs font-medium text-[#6b7280]">OFF</div>
         </div>
@@ -226,11 +265,6 @@
           <span data-i18n="activateTurbo">Activate Turbo (5 GRAM)</span>
         </button>
       </div>
-
-      <button id="payBtn" onclick="payAndStart()" disabled
-        class="w-full py-3.5 rounded-xl font-semibold text-sm btn-primary btn-disabled mb-5">
-        <span data-i18n="payStart">Pay & Start Mining</span>
-      </button>
     </div>
 
     <button id="withdrawBtn" onclick="withdraw()" disabled
@@ -238,18 +272,16 @@
       <span data-i18n="withdraw">Withdraw</span>
     </button>
 
-
-
     <div class="card p-4 text-xs leading-relaxed text-[#8b919a]">
       <div class="font-semibold text-[#e4e6eb] mb-2 text-sm" data-i18n="ratesTitle">Mining Rates</div>
       <ul class="space-y-1 mb-3" data-i18n-html="ratesList">
-        <li>7 days → 1%</li>
-        <li>15 days → 1.5%</li>
-        <li>30 days → 2.5%</li>
-        <li>Turbo → +0.1%</li>
+        <li>7 days → 2%</li>
+        <li>15 days → 2.5%</li>
+        <li>30 days → 3.5%</li>
+        <li>Turbo → +1%</li>
       </ul>
       <div class="text-[11px] text-[#a1a1aa] leading-relaxed" data-i18n="anonNote">
-        Mining runs anonymously. Progress is saved per wallet.
+        Mining is anonymous. Each wallet is independent. Withdrawal is processed 24 hours after the plan ends. You cannot withdraw or cancel before the selected period finishes.
       </div>
     </div>
   </main>
@@ -261,10 +293,11 @@
     const TURBO_COST_GRAM = 5;
     const MANIFEST_URL = "https://daimonshop.github.io/Miner/tonconnect-manifest.json";
 
+    // Rates +1% from previous
     const PLANS = [
-      { id: 7,  days: 7,  rate: 1.0 },
-      { id: 15, days: 15, rate: 1.5 },
-      { id: 30, days: 30, rate: 2.5 }
+      { id: 7,  days: 7,  rate: 2.0 },
+      { id: 15, days: 15, rate: 2.5 },
+      { id: 30, days: 30, rate: 3.5 }
     ];
 
     const i18n = {
@@ -274,13 +307,12 @@
         progress: "Progress", rate: "Rate", liveEarn: "Live Earned",
         enterAmount: "Enter Amount (GRAM)", amountHint: "Min 20 · Max 800 GRAM",
         selectPlan: "Select Period",
-        turboDesc: "+0.1% rate · Cost 5 GRAM",
+        turboDesc: "+1% rate · Cost 5 GRAM",
         activateTurbo: "Activate Turbo (5 GRAM)",
         payStart: "Pay & Start Mining", withdraw: "Withdraw",
         disconnect: "Disconnect",
-        promo: "Promo Code", comingSoon: "Coming soon",
         ratesTitle: "Mining Rates",
-        ratesList: "<li>7 days → 1%</li><li>15 days → 1.5%</li><li>30 days → 2.5%</li><li>Turbo → +0.1%</li>",
+        ratesList: "<li>7 days → 2%</li><li>15 days → 2.5%</li><li>30 days → 3.5%</li><li>Turbo → +1%</li>",
         anonNote: "Mining is anonymous. Each wallet is independent. Withdrawal is processed 24 hours after the plan ends. You cannot withdraw or cancel before the selected period finishes.",
         toastConnected: "Wallet connected",
         toastDisconnected: "Wallet disconnected",
@@ -302,14 +334,13 @@
         progress: "Прогресс", rate: "Ставка", liveEarn: "Заработано",
         enterAmount: "Введите сумму (GRAM)", amountHint: "Мин 20 · Макс 800 GRAM",
         selectPlan: "Выберите период",
-        turboDesc: "+0.1% · Стоимость 5 GRAM",
+        turboDesc: "+1% · Стоимость 5 GRAM",
         activateTurbo: "Активировать Turbo (5 GRAM)",
         payStart: "Оплатить и начать", withdraw: "Вывести",
         disconnect: "Отключить",
-        promo: "Промокод", comingSoon: "Скоро",
         ratesTitle: "Ставки майнинга",
-        ratesList: "<li>7 дней → 1%</li><li>15 дней → 1.5%</li><li>30 дней → 2.5%</li><li>Turbo → +0.1%</li>",
-        anonNote: "Майнинг анонимный. Каждый кошелёк независим. Вывод обрабатывается через 24 часа после окончания периода. Нельзя вывести или отменить до завершения выбранного срока.",
+        ratesList: "<li>7 дней → 2%</li><li>15 дней → 2.5%</li><li>30 дней → 3.5%</li><li>Turbo → +1%</li>",
+        anonNote: "Майнинг анонимный. Каждый кошелёк независим. Вывод через 24 часа после окончания. Нельзя отменить досрочно.",
         toastConnected: "Кошелёк подключён",
         toastDisconnected: "Кошелёк отключён",
         toastNeedConnect: "Сначала подключите кошелёк",
@@ -330,14 +361,13 @@
         progress: "التقدم", rate: "النسبة", liveEarn: "الأرباح الحية",
         enterAmount: "أدخل المبلغ (GRAM)", amountHint: "الحد الأدنى 20 · الحد الأقصى 800 GRAM",
         selectPlan: "اختر المدة",
-        turboDesc: "+0.1% · التكلفة 5 GRAM",
+        turboDesc: "+1% · التكلفة 5 GRAM",
         activateTurbo: "تفعيل Turbo (5 GRAM)",
         payStart: "ادفع وابدأ التعدين", withdraw: "سحب",
         disconnect: "قطع الاتصال",
-        promo: "رمز ترويجي", comingSoon: "قريباً",
         ratesTitle: "نسب التعدين",
-        ratesList: "<li>7 أيام → 1%</li><li>15 يوم → 1.5%</li><li>30 يوم → 2.5%</li><li>Turbo → +0.1%</li>",
-        anonNote: "التعدين مجهول. كل محفظة مستقلة. يتم معالجة السحب بعد 24 ساعة من انتهاء الفترة. لا يمكن السحب أو الإلغاء قبل انتهاء المدة المحددة.",
+        ratesList: "<li>7 أيام → 2%</li><li>15 يوم → 2.5%</li><li>30 يوم → 3.5%</li><li>Turbo → +1%</li>",
+        anonNote: "التعدين مجهول. كل محفظة مستقلة. السحب بعد 24 ساعة من انتهاء الفترة. لا يمكن الإلغاء مبكراً.",
         toastConnected: "تم توصيل المحفظة",
         toastDisconnected: "تم قطع الاتصال",
         toastNeedConnect: "قم بتوصيل المحفظة أولاً",
@@ -363,66 +393,72 @@
       mining: null
     };
 
-    const STORAGE_PREFIX = "gram_miner_v5_";
-
+    const STORAGE_PREFIX = "gram_miner_v6_";
     let tonConnectUI = null;
     let isConnected = false;
 
     function initTonConnect() {
-      // Expand Telegram Mini App if inside Telegram
       try {
         if (window.Telegram && window.Telegram.WebApp) {
           window.Telegram.WebApp.ready();
           window.Telegram.WebApp.expand();
-          // Optional: match theme
-          if (window.Telegram.WebApp.colorScheme === "dark") {
-            document.documentElement.style.colorScheme = "dark";
-          }
         }
       } catch (e) {}
 
-      tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
-        manifestUrl: MANIFEST_URL,
-        buttonRootId: "ton-connect-button",
-        uiPreferences: {
-          theme: "DARK",
-          borderRadius: "s"
-        },
-        // Support all wallets including Telegram Wallet (TON Space)
-        walletsListConfiguration: {
-          includeWallets: [
-            {
-              appName: "telegram-wallet",
-              name: "Wallet",
-              imageUrl: "https://wallet.tg/images/logo-288.png",
-              aboutUrl: "https://wallet.tg/",
-              universalLink: "https://t.me/wallet?attach=wallet",
-              bridgeUrl: "https://bridge.ton.space/bridge",
-              platforms: ["ios", "android", "macos", "windows", "linux"]
+      function startUI() {
+        if (typeof TON_CONNECT_UI === "undefined") return false;
+        try {
+          tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
+            manifestUrl: MANIFEST_URL,
+            buttonRootId: "ton-connect-button",
+            uiPreferences: { theme: "DARK", borderRadius: "m" },
+            actionsConfiguration: { twaReturnUrl: "https://t.me/Bounoscash_bot" }
+          });
+          tonConnectUI.onStatusChange(function(wallet) {
+            if (wallet) {
+              isConnected = true;
+              currentWallet = wallet.account.address;
+              loadStateForWallet(currentWallet);
+              onWalletConnected(wallet);
+            } else {
+              isConnected = false;
+              currentWallet = null;
+              onWalletDisconnected();
             }
-          ]
+          });
+          return true;
+        } catch (err) {
+          console.error(err);
+          return false;
         }
-      });
+      }
 
-      tonConnectUI.onStatusChange(wallet => {
-        if (wallet) {
-          isConnected = true;
-          currentWallet = wallet.account.address;
-          loadStateForWallet(currentWallet);
-          onWalletConnected(wallet);
-        } else {
-          isConnected = false;
-          currentWallet = null;
-          onWalletDisconnected();
-        }
-      });
+      if (!startUI()) {
+        var tries = 0;
+        var timer = setInterval(function() {
+          tries++;
+          if (startUI() || tries > 20) clearInterval(timer);
+        }, 400);
+      }
+    }
+
+    function openConnect() {
+      if (!tonConnectUI) {
+        showToast("Loading wallet...");
+        initTonConnect();
+        setTimeout(function() {
+          if (tonConnectUI) tonConnectUI.openModal();
+          else showToast("Wallet failed. Refresh page");
+        }, 1000);
+        return;
+      }
+      tonConnectUI.openModal();
     }
 
     function onWalletConnected(wallet) {
       const short = currentWallet.slice(0, 6) + "..." + currentWallet.slice(-4);
       document.getElementById("walletAddressDisplay").textContent = short;
       document.getElementById("addressBar").classList.remove("hidden");
-      // Enable amount input + green border
       const box = document.getElementById("amountBox");
       const inp = document.getElementById("amountInput");
       if (box && inp) {
@@ -438,7 +474,6 @@
     function onWalletDisconnected() {
       document.getElementById("addressBar").classList.add("hidden");
       state.mining = null;
-      // Disable amount input
       const box = document.getElementById("amountBox");
       const inp = document.getElementById("amountInput");
       if (box && inp) {
@@ -526,7 +561,7 @@
           updateActionButtons();
           updatePreviewTimer();
         };
-        const finalRate = plan.rate + (state.turboActive ? 0.1 : 0);
+        const finalRate = plan.rate + (state.turboActive ? 1.0 : 0);
         card.innerHTML = `
           <div class="text-lg font-bold">${plan.days}</div>
           <div class="text-[10px] text-[#8b919a]">${t("days")}</div>
@@ -641,7 +676,7 @@
       if (state.mining && !state.mining.finished) return;
 
       const plan = PLANS.find(p => p.id === state.selectedPlan);
-      const rate = plan.rate + (state.turboActive ? 0.1 : 0);
+      const rate = plan.rate + (state.turboActive ? 1.0 : 0);
       const amountNano = Math.floor(amountGram * 1e9).toString();
 
       const transaction = {
@@ -723,14 +758,12 @@
       updateAll();
     }
 
-
     function updatePreviewTimer() {
       const box = document.getElementById("previewTimer");
       const dig = document.getElementById("previewDigital");
       const lab = document.getElementById("previewLabel");
       if (!box) return;
 
-      // Hide preview if mining is active
       if (state.mining && !state.mining.finished) {
         box.classList.add("hidden");
         return;
@@ -742,7 +775,7 @@
           box.classList.remove("hidden");
           const ms = plan.days * 24 * 60 * 60 * 1000;
           dig.textContent = formatDigital(ms);
-          lab.textContent = plan.days + " " + t("days") + " · " + (plan.rate + (state.turboActive ? 0.1 : 0)) + "%";
+          lab.textContent = plan.days + " " + t("days") + " · " + (plan.rate + (state.turboActive ? 1.0 : 0)) + "%";
         }
       } else {
         box.classList.add("hidden");
