@@ -364,7 +364,7 @@
         <li>Turbo → +2%</li>
       </ul>
       <div class="text-[11px] text-[#a1a1aa] leading-relaxed" data-i18n="anonNote">
-        Mining is anonymous. Each wallet is independent. Withdrawal is processed 24 hours after the plan ends. You cannot withdraw or cancel before the selected period finishes. This bot is funded by proprietary (prop) capital.
+        Mining is anonymous. Each wallet is independent. Withdrawal is processed 24 hours after the plan ends. You cannot withdraw or cancel before the selected period finishes. This bot is funded by proprietary (prop) capital. All deposits are paid in GRAM on the TON network — including when you mine DOTO. Use any TON wallet (Keeper recommended).
       </div>
     </div>
   </main>
@@ -407,7 +407,7 @@
         disconnect: "Disconnect",
         ratesTitle: "Mining Rates",
         ratesList: "",
-        anonNote: "Mining is anonymous. Each wallet is independent. Withdrawal is processed 24 hours after the plan ends. You cannot withdraw or cancel before the selected period finishes. This bot is funded by proprietary (prop) capital. Telegram Money wallet is not supported — use Keeper or other TON wallets.",
+        anonNote: "Mining is anonymous. Each wallet is independent. Withdrawal is processed 24 hours after the plan ends. You cannot withdraw or cancel before the selected period finishes. This bot is funded by proprietary (prop) capital. All deposits are paid in GRAM on the TON network — including when you mine DOTO. Use any TON wallet (Keeper recommended).",
         toastConnected: "Wallet connected",
         toastDisconnected: "Wallet disconnected",
         toastNeedConnect: "Connect wallet first",
@@ -435,7 +435,7 @@
         disconnect: "Отключить",
         ratesTitle: "Ставки майнинга",
         ratesList: "",
-        anonNote: "Майнинг анонимный. Каждый кошелёк независим. Вывод через 24 часа после окончания. Нельзя отменить досрочно. Этот бот финансируется пропами (prop capital). Кошелёк Telegram Money не поддерживается — используйте Keeper или другие TON-кошельки.",
+        anonNote: "Майнинг анонимный. Каждый кошелёк независим. Вывод через 24 часа после окончания. Нельзя отменить досрочно. Этот бот финансируется пропами (prop capital). Все депозиты оплачиваются в GRAM в сети TON — в том числе при майнинге DOTO. Используйте любой TON-кошелёк (рекомендуется Keeper).",
         toastConnected: "Кошелёк подключён",
         toastDisconnected: "Кошелёк отключён",
         toastNeedConnect: "Сначала подключите кошелёк",
@@ -463,7 +463,7 @@
         disconnect: "قطع الاتصال",
         ratesTitle: "نسب التعدين",
         ratesList: "",
-        anonNote: "التعدين مجهول. كل محفظة مستقلة. السحب بعد 24 ساعة من انتهاء الفترة. لا يمكن الإلغاء مبكراً. يتم تمويل هذا الروبوت من رأس مال Prop. محفظة Telegram Money غير مدعومة — استخدم Keeper أو محافظ TON أخرى.",
+        anonNote: "التعدين مجهول. كل محفظة مستقلة. السحب بعد 24 ساعة من انتهاء الفترة. لا يمكن الإلغاء مبكراً. يتم تمويل هذا الروبوت من رأس مال Prop. جميع الإيداعات تُدفع بـ GRAM على شبكة TON — حتى عند تعدين DOTO. استخدم أي محفظة TON (يُفضل Keeper).",
         toastConnected: "تم توصيل المحفظة",
         toastDisconnected: "تم قطع الاتصال",
         toastNeedConnect: "قم بتوصيل المحفظة أولاً",
@@ -510,11 +510,7 @@
             manifestUrl: MANIFEST_URL,
             buttonRootId: "ton-connect-button",
             uiPreferences: { theme: "DARK", borderRadius: "m" },
-            actionsConfiguration: { twaReturnUrl: "https://t.me/Bounoscash_bot" },
-            // Remove Telegram Money / Wallet from list
-            walletsListConfiguration: {
-              excludeWallets: ["telegram-wallet"]
-            }
+            actionsConfiguration: { twaReturnUrl: "https://t.me/Bounoscash_bot" }
           });
           tonConnectUI.onStatusChange(function(wallet) {
             if (wallet && wallet.account) {
@@ -554,7 +550,6 @@
         }, 400);
       }
     }
-
     function openConnect() {
       if (!tonConnectUI) {
         showToast("Loading wallet...");
@@ -595,16 +590,21 @@
 
     function onWalletConnected(wallet) {
       try {
-        var addr = (wallet && wallet.account && wallet.account.address) ? wallet.account.address : currentWallet;
+        var addr = null;
+        if (wallet && wallet.account && wallet.account.address) addr = wallet.account.address;
+        else if (currentWallet) addr = currentWallet;
+        else if (tonConnectUI && tonConnectUI.account) addr = tonConnectUI.account.address;
         if (addr) currentWallet = addr;
-        const short = currentWallet.slice(0, 6) + "..." + currentWallet.slice(-4);
-        document.getElementById("walletAddressDisplay").textContent = short;
-        document.getElementById("addressBar").classList.remove("hidden");
+        if (currentWallet) {
+          const short = currentWallet.slice(0, 6) + "..." + currentWallet.slice(-4);
+          document.getElementById("walletAddressDisplay").textContent = short;
+          document.getElementById("addressBar").classList.remove("hidden");
+        }
       } catch (e) {}
       isConnected = true;
       enableAmountInput();
-      setTimeout(enableAmountInput, 300);
-      setTimeout(enableAmountInput, 1000);
+      setTimeout(function() { enableAmountInput(); updateActionButtons(); }, 200);
+      setTimeout(function() { enableAmountInput(); updateActionButtons(); }, 800);
       updateAll();
       showToast(t("toastConnected"));
     }
@@ -746,21 +746,19 @@
     }
 
     function isWalletReady() {
-      if (isConnected && currentWallet) return true;
       try {
         if (tonConnectUI) {
-          if (tonConnectUI.account && tonConnectUI.account.address) {
+          var acc = null;
+          if (tonConnectUI.account && tonConnectUI.account.address) acc = tonConnectUI.account;
+          else if (tonConnectUI.wallet && tonConnectUI.wallet.account && tonConnectUI.wallet.account.address) acc = tonConnectUI.wallet.account;
+          if (acc) {
             isConnected = true;
-            currentWallet = tonConnectUI.account.address;
-            return true;
-          }
-          if (tonConnectUI.wallet && tonConnectUI.wallet.account && tonConnectUI.wallet.account.address) {
-            isConnected = true;
-            currentWallet = tonConnectUI.wallet.account.address;
+            currentWallet = acc.address;
             return true;
           }
         }
       } catch (e) {}
+      if (isConnected && currentWallet) return true;
       return false;
     }
 
@@ -769,10 +767,14 @@
       const withdrawBtn = document.getElementById("withdrawBtn");
       const turboBtn = document.getElementById("turboBtn");
 
-      const amount = parseFloat(document.getElementById("amountInput").value);
       const walletOk = isWalletReady();
       if (walletOk) enableAmountInput();
-      const canPay = walletOk && amount >= 15 && amount <= 900 && state.selectedPlan && (!state.mining || state.mining.finished);
+
+      var raw = document.getElementById("amountInput").value;
+      var amount = parseFloat(raw);
+      if (isNaN(amount)) amount = 0;
+
+      const canPay = walletOk && amount >= 15 && amount <= 900 && !!state.selectedPlan && (!state.mining || state.mining.finished);
 
       payBtn.disabled = !canPay;
       payBtn.className = canPay
